@@ -25,6 +25,12 @@ body {
   background-color: var(--light-color);
   color: var(--text-color);
   line-height: 1.6;
+  background-image: url('../assets/background/solar-panels.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  min-height: 100vh;
 }
 
 /* Contenedor principal */
@@ -32,6 +38,10 @@ body {
   max-width: 1200px;
   margin: 0 auto;
   padding: 20px;
+  background-color: rgba(255, 255, 255, 0.85);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(10px);
 }
 
 /* Header */
@@ -521,11 +531,12 @@ body {
 
 /* Configuración */
 .config-panel {
-  background-color: white;
+  background-color: rgba(255, 255, 255, 0.95);
   padding: 20px;
   border-radius: 8px;
   box-shadow: var(--shadow);
   margin-bottom: 20px;
+  backdrop-filter: blur(5px);
 }
 
 .config-panel h3 {
@@ -585,11 +596,12 @@ body {
 
 /* Panel de control de batería */
 .battery-control-panel {
-  background-color: white;
+  background-color: rgba(255, 255, 255, 0.95);
   padding: 20px;
   border-radius: 8px;
   box-shadow: var(--shadow);
   margin-bottom: 20px;
+  backdrop-filter: blur(5px);
 }
 
 .battery-control-panel h3 {
@@ -671,11 +683,12 @@ body {
 
 /* Panel de comparación */
 .comparison-panel {
-  background-color: white;
+  background-color: rgba(255, 255, 255, 0.95);
   padding: 20px;
   border-radius: 8px;
   box-shadow: var(--shadow);
   margin-bottom: 20px;
+  backdrop-filter: blur(5px);
 }
 
 .comparison-panel h3 {
@@ -743,10 +756,11 @@ body {
 
 /* Pronóstico */
 .forecast-panel {
-  background-color: white;
+  background-color: rgba(255, 255, 255, 0.95);
   padding: 20px;
   border-radius: 8px;
   box-shadow: var(--shadow);
+  backdrop-filter: blur(5px);
 }
 
 .forecast-panel h3 {

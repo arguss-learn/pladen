@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pladen-v29';
+const CACHE_NAME = 'pladen-v30';
 const API_CACHE_NAME = 'pladen-api-v1';
 const STATIC_CACHE_URLS = [
   './',
@@ -15,6 +15,7 @@ const STATIC_CACHE_URLS = [
   './js/chart.js',
   './js/utils.js',
   './assets/icons/icon-192x192.png',
+  './assets/background/solar-panels.jpg',
   './docs/manual.html',
   './docs/img/manual/dashboard.png',
   './docs/img/manual/config-panel.png',
