@@ -116,16 +116,16 @@ class PLADENApp {
     this.setupPvConfigControls();
     
     // Autoguardado de batería y límite de potencia
-    const batteryTypeEl = document.getElementById('batteryType');
-    if (batteryTypeEl) {
-      batteryTypeEl.addEventListener('change', () => {
-        this.updateBatteryCapacityVisibility();
-        this.scheduleAutoSave();
-      });
-    }
     const batteryCapacityEl = document.getElementById('batteryCapacity');
     if (batteryCapacityEl) {
       batteryCapacityEl.addEventListener('input', () => this.scheduleAutoSave());
+    }
+    const panelPowerEl = document.getElementById('panelPower');
+    if (panelPowerEl) {
+      panelPowerEl.addEventListener('input', () => {
+        this.updatePvPreview();
+        this.persistPvConfig();
+      });
     }
     const powerLimitEl = document.getElementById('powerLimit');
     if (powerLimitEl) powerLimitEl.addEventListener('input', () => this.scheduleAutoSave());
@@ -403,7 +403,7 @@ class PLADENApp {
     const tiltInput = document.getElementById('panelTilt');
     const tiltRange = document.getElementById('panelTiltRange');
     const quantityInput = document.getElementById('panelQuantity');
-    const panelSelect = document.getElementById('panelType');
+    const panelPowerInput = document.getElementById('panelPower');
     if (!compass || !azimuthInput || !tiltInput || !tiltRange) return;
     
     this._pvTilt = 20;
@@ -477,8 +477,8 @@ class PLADENApp {
         this.persistPvConfig();
       });
     }
-    if (panelSelect) {
-      panelSelect.addEventListener('change', () => {
+    if (panelPowerInput) {
+      panelPowerInput.addEventListener('change', () => {
         this.updatePvPreview();
         this.persistPvConfig();
       });
@@ -487,34 +487,30 @@ class PLADENApp {
     if (factorInput) factorInput.addEventListener('input', () => this.persistPvConfig());
   }
 
-  // Mostrar u ocultar campo de capacidad personalizada según el tipo de batería
-  updateBatteryCapacityVisibility() {
-    const batteryType = document.getElementById('batteryType');
-    const group = document.getElementById('batteryCapacityGroup');
-    if (!batteryType || !group) return;
-    group.style.display = batteryType.value === 'custom-battery' ? '' : 'none';
-  }
-
   // Persistir configuración FV automáticamente al cambiar controles
   persistPvConfig() {
     if (!window.solarService || !SolarComponents) return;
-    const panelSelect = document.getElementById('panelType');
+    const panelPowerInput = document.getElementById('panelPower');
     const quantityInput = document.getElementById('panelQuantity');
     const factorInput = document.getElementById('performanceFactor');
     const current = solarService.systemConfig || {};
     const currentPv = current.pv || SolarService.defaultPvConfig();
+    const defaultPanel = SolarService.defaultPanel();
+    const existingPanel = current.panel || defaultPanel;
     
-    let panelId = currentPv.panelId || 'panel-300w';
-    let panel = current.panel;
-    if (panelSelect && panelSelect.value && panelSelect.value !== 'custom-panel') {
-      panelId = panelSelect.value;
-      const found = SolarComponents.getPanelById(panelId);
-      if (found) panel = found;
+    let panelPowerNum = parseFloat(panelPowerInput && panelPowerInput.value);
+    if (!Number.isFinite(panelPowerNum) || panelPowerNum <= 0) {
+      panelPowerNum = Number(existingPanel.power) || defaultPanel.power;
     }
-    if (!panel || (panel.id && panel.id !== panelId)) {
-      const found = SolarComponents.getPanelById(panelId);
-      if (found) panel = found;
-    }
+    const panelPower = Math.max(10, Math.min(2000, panelPowerNum));
+    const panelId = 'custom-panel';
+    const panel = {
+      ...defaultPanel,
+      ...existingPanel,
+      id: panelId,
+      name: `Panel ${panelPower}W`,
+      power: panelPower
+    };
     
     const quantity = Math.max(1, Math.min(100, parseInt(quantityInput && quantityInput.value, 10) || 1));
     const factorNum = parseFloat(factorInput && factorInput.value);
@@ -585,7 +581,7 @@ class PLADENApp {
 
   // Actualizar vista previa de potencia instalada y brújula
   updatePvPreview() {
-    const panelSelect = document.getElementById('panelType');
+    const panelPowerInput = document.getElementById('panelPower');
     const quantityInput = document.getElementById('panelQuantity');
     const installedEl = document.getElementById('installedPower');
     const compassNeedle = document.getElementById('compassNeedle');
@@ -593,15 +589,14 @@ class PLADENApp {
     const cardinalEl = document.getElementById('azimuthCardinal');
     const tiltLabel = document.getElementById('tiltLabel');
     
-    let panel = null;
-    if (panelSelect && panelSelect.value && panelSelect.value !== 'custom-panel') {
-      panel = SolarComponents.getPanelById(panelSelect.value);
+    const fallbackPanel = (window.solarService && solarService.systemConfig && solarService.systemConfig.panel) || SolarService.defaultPanel();
+    let panelPower = parseFloat(panelPowerInput && panelPowerInput.value);
+    if (!Number.isFinite(panelPower) || panelPower <= 0) {
+      panelPower = Number(fallbackPanel.power) || SolarService.defaultPanel().power;
     }
-    if (!panel && window.solarService && solarService.systemConfig && solarService.systemConfig.panel) {
-      panel = solarService.systemConfig.panel;
-    }
+    panelPower = Math.max(10, Math.min(2000, panelPower));
     const quantity = Math.max(1, parseInt(quantityInput && quantityInput.value, 10) || 1);
-    const totalPower = ((panel && Number(panel.power)) || 0) * quantity;
+    const totalPower = panelPower * quantity;
     if (installedEl) {
       installedEl.textContent = `${totalPower.toFixed(0)} Wp`;
     }
@@ -632,35 +627,35 @@ class PLADENApp {
     const silent = !!(options && options.silent);
     try {
       // Obtener valores del formulario
-      const panelType = document.getElementById('panelType').value;
-      const batteryType = document.getElementById('batteryType').value;
-      const powerLimit = document.getElementById('powerLimit').value;
+      const panelPowerRaw = document.getElementById('panelPower')?.value;
+      const batteryCapacityRaw = document.getElementById('batteryCapacity')?.value;
+      const powerLimitEl = document.getElementById('powerLimit');
+      const powerLimit = powerLimitEl ? powerLimitEl.value : '0';
       const quantityRaw = document.getElementById('panelQuantity')?.value;
       const azimuthRaw = document.getElementById('panelAzimuth')?.value;
       const tiltRaw = document.getElementById('panelTilt')?.value;
       const factorRaw = document.getElementById('performanceFactor')?.value;
       
-      // Validar valores
-      if (!panelType && !batteryType && !powerLimit) {
-        if (!silent) PLADEN.showAlert('Por favor ingrese al menos un valor', 'warning');
-        return;
-      }
-      
       // Configurar sistema
       const config = { ...solarService.systemConfig };
       const currentPv = config.pv || SolarService.defaultPvConfig();
+      const defaultPanel = SolarService.defaultPanel();
+      const existingPanel = config.panel || defaultPanel;
       
-      if (panelType) {
-        if (panelType === 'custom-panel') {
-          // Mostrar formulario para panel personalizado
-          if (!silent) PLADEN.showAlert('Funcionalidad de panel personalizado en desarrollo', 'info');
-        } else {
-          const panel = SolarComponents.getPanelById(panelType);
-          if (panel) {
-            config.panel = panel;
-          }
-        }
+      // Panel: potencia en W introducida directamente por el usuario
+      let panelPowerNum = parseFloat(panelPowerRaw);
+      if (!Number.isFinite(panelPowerNum) || panelPowerNum <= 0) {
+        panelPowerNum = Number(existingPanel.power) || defaultPanel.power;
       }
+      const panelPower = Math.max(10, Math.min(2000, panelPowerNum));
+      const panelId = 'custom-panel';
+      config.panel = {
+        ...defaultPanel,
+        ...existingPanel,
+        id: panelId,
+        name: `Panel ${panelPower}W`,
+        power: panelPower
+      };
       
       // Nueva configuración FV (persistente)
       const quantity = Math.max(1, Math.min(100, parseInt(quantityRaw, 10) || 1));
@@ -671,56 +666,42 @@ class PLADENApp {
       const performanceFactor = Number.isFinite(factorNum) ? Math.max(0.1, Math.min(1, factorNum)) : 0.82;
       config.pv = {
         ...currentPv,
-        panelId: (panelType && panelType !== 'custom-panel') ? panelType : (currentPv.panelId || (config.panel && config.panel.id) || 'panel-300w'),
+        panelId,
         quantity,
         tiltDeg: tilt,
         azimuthDeg: azimuth,
         performanceFactor
       };
       
-      if (batteryType) {
-        if (batteryType === 'custom-battery') {
-          const capacityRaw = parseFloat(document.getElementById('batteryCapacity')?.value);
-          if (!Number.isFinite(capacityRaw) || capacityRaw <= 0) {
-            if (!silent) PLADEN.showAlert('Ingrese una capacidad de batería válida en kWh', 'warning');
-            return;
-          }
-          const capacity = Math.max(0.1, Math.min(100, capacityRaw));
-          const prevCharge = Number(solarService.systemConfig && solarService.systemConfig.battery && solarService.systemConfig.battery.currentCharge) || 0;
-          config.battery = {
-            id: 'custom-battery',
-            name: `Batería personalizada ${capacity} kWh`,
-            capacity,
-            currentCharge: Math.min(prevCharge, capacity),
-            voltage: 48,
-            chemistry: 'LiFePO4',
-            maxChargeRate: Math.min(5, Math.max(0.5, capacity * 0.5)),
-            maxDischargeRate: Math.min(3, Math.max(0.3, capacity * 0.4)),
-            cycles: 6000,
-            manufacturer: 'Personalizada',
-            description: `Batería personalizada de ${capacity} kWh`
-          };
-          if (solarService.batteryLevel > 0) {
-            config.battery.currentCharge = (solarService.batteryLevel / 100) * capacity;
-          }
-        } else {
-          const battery = SolarComponents.getBatteryById(batteryType);
-          if (battery) {
-            config.battery = battery;
-          }
-        }
+      // Batería: capacidad en kWh introducida directamente por el usuario
+      const defaultBattery = SolarService.defaultBattery();
+      let capacityNum = parseFloat(batteryCapacityRaw);
+      if (!Number.isFinite(capacityNum) || capacityNum <= 0) {
+        capacityNum = Number(config.battery && config.battery.capacity) || defaultBattery.capacity;
+      }
+      const capacity = Math.max(0.1, Math.min(100, capacityNum));
+      const batteryId = Math.abs(capacity - defaultBattery.capacity) < 0.0005
+        ? defaultBattery.id
+        : 'custom-battery';
+      const prevCharge = Number(config.battery && config.battery.currentCharge) || 0;
+      config.battery = {
+        ...defaultBattery,
+        id: batteryId,
+        name: batteryId === defaultBattery.id ? defaultBattery.name : `Batería ${capacity} kWh`,
+        capacity,
+        currentCharge: Math.min(prevCharge, capacity),
+        maxChargeRate: Math.min(5, Math.max(0.5, capacity * 0.5)),
+        maxDischargeRate: Math.min(3, Math.max(0.3, capacity * 0.4))
+      };
+      if (solarService.batteryLevel > 0) {
+        config.battery.currentCharge = (solarService.batteryLevel / 100) * capacity;
       }
       
-      if (powerLimit === 'custom') {
-        // Mostrar formulario para límite personalizado
-        if (!silent) PLADEN.showAlert('Funcionalidad de límite personalizado en desarrollo', 'info');
-      } else {
-        const limitNum = parseInt(powerLimit, 10);
-        config.powerLimit = {
-          enabled: true,
-          maxInput: Number.isFinite(limitNum) ? Math.max(0, limitNum) : 0
-        };
-      }
+      const limitNum = parseInt(powerLimit, 10);
+      config.powerLimit = {
+        enabled: true,
+        maxInput: Number.isFinite(limitNum) ? Math.max(0, limitNum) : 0
+      };
       
       // Guardar configuración
       await solarService.saveSystemConfig(config, { silent });
@@ -759,42 +740,29 @@ class PLADENApp {
   }
 
   updateConfigurationUI(config) {
-    // Actualizar formulario
+    // Actualizar formulario: panel (W) y batería (kWh)
+    if (config.panel && config.panel.power !== undefined) {
+      const panelPowerInput = document.getElementById('panelPower');
+      const power = Number(config.panel.power);
+      if (panelPowerInput && Number.isFinite(power) && power > 0) {
+        panelPowerInput.value = Math.round(power);
+      }
+    }
     if (config.battery && config.battery.capacity !== undefined) {
       const capacityEl = document.getElementById('batteryCapacity');
-      if (capacityEl) capacityEl.value = config.battery.capacity;
-    }
-    if (config.battery && config.battery.id) {
-      const batterySelect = document.getElementById('batteryType');
-      if (batterySelect) {
-        const exists = Array.from(batterySelect.options).some(opt => opt.value === config.battery.id);
-        if (exists) {
-          batterySelect.value = config.battery.id;
-        } else if (config.battery.id === 'custom-battery') {
-          batterySelect.value = 'custom-battery';
-        }
-      }
-      if (config.battery.id === 'custom-battery') {
-        const capacityInput = document.getElementById('batteryCapacity');
-        if (capacityInput && Number.isFinite(Number(config.battery.capacity))) {
-          capacityInput.value = Number(config.battery.capacity);
-        }
+      const capacity = Number(config.battery.capacity);
+      if (capacityEl && Number.isFinite(capacity) && capacity > 0) {
+        capacityEl.value = capacity;
       }
     }
-    this.updateBatteryCapacityVisibility();
     if (config.powerLimit) {
       const powerLimitEl = document.getElementById('powerLimit');
       if (powerLimitEl) powerLimitEl.value = config.powerLimit.maxInput || 0;
     }
     
-    // Actualizar configuración FV (panel, cantidad, brújula, inclinación, rendimiento)
+    // Actualizar configuración FV (cantidad, brújula, inclinación, rendimiento)
     const pv = config.pv || (config.panel && config.panel.id ? { panelId: config.panel.id } : null);
     if (pv) {
-      const panelSelect = document.getElementById('panelType');
-      if (panelSelect && pv.panelId) {
-        const exists = Array.from(panelSelect.options).some(opt => opt.value === pv.panelId);
-        if (exists) panelSelect.value = pv.panelId;
-      }
       const quantityEl = document.getElementById('panelQuantity');
       if (quantityEl && pv.quantity !== undefined) quantityEl.value = pv.quantity;
       const tiltEl = document.getElementById('panelTilt');

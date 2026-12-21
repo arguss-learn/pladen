@@ -3,11 +3,7 @@
 class SolarService {
   constructor() {
     this.systemConfig = {
-      panel: {
-        power: 300, // Watts
-        area: 2, // m²
-        efficiency: 0.2
-      },
+      panel: SolarService.defaultPanel(),
       battery: SolarService.defaultBattery(),
       powerLimit: {
         enabled: false,
@@ -80,6 +76,17 @@ class SolarService {
     // La inicialización se realiza desde PLADENApp después de dbManager.init
   }
 
+  // Panel por defecto (500 W) cuando no hay configuración guardada
+  static defaultPanel() {
+    return {
+      id: 'custom-panel',
+      name: 'Panel 500W',
+      power: 500, // Watts
+      area: 2, // m²
+      efficiency: 0.2
+    };
+  }
+
   // Batería por defecto (1 kWh) cuando no hay configuración guardada
   static defaultBattery() {
     return {
@@ -100,7 +107,7 @@ class SolarService {
   // Configuración FV por defecto (persistida en systemConfig.pv)
   static defaultPvConfig() {
     return {
-      panelId: 'panel-300w',
+      panelId: 'custom-panel',
       quantity: 1,
       tiltDeg: 20,
       azimuthDeg: 180,
@@ -113,7 +120,17 @@ class SolarService {
     const defaults = SolarService.defaultPvConfig();
     const base = config ? { ...config } : { ...this.systemConfig };
     const existingPv = (base && base.pv) ? base.pv : {};
-    const panelId = existingPv.panelId || (base.panel && base.panel.id) || defaults.panelId;
+    const panelPower = Number(base.panel && base.panel.power);
+    if (!base.panel || !Number.isFinite(panelPower) || panelPower <= 0) {
+      base.panel = SolarService.defaultPanel();
+    } else {
+      base.panel = {
+        ...SolarService.defaultPanel(),
+        ...base.panel,
+        power: Math.max(10, Math.min(2000, panelPower))
+      };
+    }
+    const panelId = existingPv.panelId || base.panel.id || defaults.panelId;
     const tilt = Number(existingPv.tiltDeg);
     const azimuth = Number(existingPv.azimuthDeg);
     const factor = Number(existingPv.performanceFactor);
