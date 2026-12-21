@@ -34,6 +34,7 @@ class SolarService {
     this.weatherDataCache = null;
     this.isUpdating = false;
     this.lastWeatherData = null;
+    this.lastSimulation = null;
     this._timeLineTimer = null;
     
     // Registro de vistas del gráfico. Para añadir otra gráfica:
@@ -834,6 +835,7 @@ class SolarService {
       
       // Simular día completo (96 intervalos de 15 minutos)
       const simulation = this.simulateBatteryDay(weatherData);
+      this.lastSimulation = simulation;
       
       // Obtener datasets según la vista activa
       const view = this.chartViews[this.currentChartView] || this.chartViews.accumulated;
@@ -1187,16 +1189,45 @@ class SolarService {
 
   // Actualizar estado de batería en la UI
   updateBatteryStatus() {
-    const currentCapacity = (this.batteryLevel / 100) * this.systemConfig.battery.capacity;
-    document.getElementById('currentCapacity').textContent = `${currentCapacity.toFixed(2)} kWh`;
+    const capacity = Number(this.systemConfig.battery.capacity) || 0;
+    const currentCapacity = (this.batteryLevel / 100) * capacity;
+    const currentEl = document.getElementById('currentCapacity');
+    if (currentEl) currentEl.textContent = `${currentCapacity.toFixed(2)} kWh`;
     
-    // Calcular estimado final
-    const finalEstimate = currentCapacity + this.expectedProduction;
-    document.getElementById('finalEstimate').textContent = `${finalEstimate.toFixed(2)} kWh`;
+    // Producción FV total estimada del día (simulación más reciente)
+    let totalPv = (this.lastSimulation && Number.isFinite(this.lastSimulation.totalPvProduction))
+      ? this.lastSimulation.totalPvProduction
+      : this.expectedProduction;
+    
+    // Si hay límite de potencia de entrada, solo entra a la batería lo permitido
+    const limit = this.systemConfig.powerLimit;
+    if (limit && limit.enabled && Number(limit.maxInput) > 0 && Array.isArray(this.chartData)) {
+      const maxInterval = (Number(limit.maxInput) / 1000) * 0.25;
+      totalPv = this.chartData.reduce((sum, d) => sum + Math.min(d.pvEnergy || 0, maxInterval), 0);
+    }
+    
+    // Energía disponible al final del ciclo completo de carga (limitada por capacidad)
+    const energyAvailable = currentCapacity + totalPv;
+    const finalCharge = capacity > 0 ? Math.min(capacity, energyAvailable) : energyAvailable;
+    const finalPercent = capacity > 0 ? (finalCharge / capacity) * 100 : 0;
+    const surplus = Math.max(0, energyAvailable - capacity);
+    
+    const finalEl = document.getElementById('finalEstimate');
+    if (finalEl) finalEl.textContent = `${energyAvailable.toFixed(2)} kWh`;
+    
+    const finalChargeEl = document.getElementById('estimatedFinalCharge');
+    if (finalChargeEl) {
+      finalChargeEl.textContent = `${finalCharge.toFixed(2)} kWh (${finalPercent.toFixed(1)}%)`;
+    }
+    
+    const surplusEl = document.getElementById('estimatedSurplus');
+    if (surplusEl) surplusEl.textContent = `${surplus.toFixed(2)} kWh`;
     
     // Actualizar slider e input
-    document.getElementById('batteryLevel').value = this.batteryLevel;
-    document.getElementById('batteryLevelInput').value = this.batteryLevel;
+    const levelSlider = document.getElementById('batteryLevel');
+    const levelInput = document.getElementById('batteryLevelInput');
+    if (levelSlider) levelSlider.value = this.batteryLevel;
+    if (levelInput) levelInput.value = this.batteryLevel;
   }
 
   // Actualizar comparación producción
