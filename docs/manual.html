@@ -535,8 +535,8 @@
               <li><strong>Pronóstico extendido:</strong> Hoy, Mañana y Pasado mañana.</li>
             </ul>
             <figure>
-              <img src="img/manual/dashboard.png" alt="Pantalla principal de PLADEN con indicadores y gráfico acumulado" loading="lazy" />
-              <figcaption>Pantalla principal: estado, indicadores globales y gráfico de energía acumulada.</figcaption>
+              <img src="img/manual/dashboard.png" alt="Pantalla principal de PLADEN con indicadores y gráfico de producción FV" loading="lazy" />
+              <figcaption>Pantalla principal: estado, indicadores globales y gráfico de producción FV.</figcaption>
             </figure>
           </div>
           <div class="lang-en">
@@ -551,8 +551,8 @@
               <li><strong>Extended forecast:</strong> Today, Tomorrow and Day after tomorrow.</li>
             </ul>
             <figure>
-              <img src="img/manual/dashboard.png" alt="PLADEN main screen with indicators and accumulated chart" loading="lazy" />
-              <figcaption>Main screen: status, global indicators and accumulated energy chart.</figcaption>
+              <img src="img/manual/dashboard.png" alt="PLADEN main screen with indicators and PV production chart" loading="lazy" />
+              <figcaption>Main screen: status, global indicators and PV production chart.</figcaption>
             </figure>
           </div>
         </section>
@@ -748,7 +748,11 @@
             </figure>
             <figure>
               <img src="img/manual/chart-pv.png" alt="Vista de producción fotovoltaica con barras de 15 minutos y línea acumulada" loading="lazy" />
-              <figcaption>Vista Producción FV: barras por intervalo y acumulado en el eje derecho.</figcaption>
+              <figcaption>Vista Producción FV (vista por defecto): barras por intervalo y acumulado en el eje derecho.</figcaption>
+            </figure>
+            <figure>
+              <img src="img/manual/chart-irradiance.png" alt="Vista de irradiancia solar horizontal en W/m²" loading="lazy" />
+              <figcaption>Vista Irradiancia: irradiancia horizontal real y pronosticada en W/m².</figcaption>
             </figure>
           </div>
           <div class="lang-en">
@@ -776,7 +780,11 @@
             </figure>
             <figure>
               <img src="img/manual/chart-pv.png" alt="PV production view with 15-minute bars and accumulated line" loading="lazy" />
-              <figcaption>PV Production view: interval bars and accumulated total on the right axis.</figcaption>
+              <figcaption>PV Production view (default view): interval bars and accumulated total on the right axis.</figcaption>
+            </figure>
+            <figure>
+              <img src="img/manual/chart-irradiance.png" alt="Horizontal solar irradiance view in W/m²" loading="lazy" />
+              <figcaption>Irradiance view: actual and forecast horizontal irradiance in W/m².</figcaption>
             </figure>
           </div>
         </section>
@@ -796,12 +804,14 @@
             <ul>
               <li>
                 <strong>Energía Recibida:</strong> energía acumulada desde el inicio del día
-                hasta la hora actual. Se muestra en verde, igual que la serie "Recibida" del
+                hasta la hora actual. Incluye solo la parte transcurrida del intervalo actual
+                de 15 minutos. Se muestra en verde, igual que la serie "Recibida" del
                 gráfico. Debajo aparece el porcentaje del total diario ya transcurrido.
               </li>
               <li>
                 <strong>Energía Estimada:</strong> energía que se espera recibir desde la hora
-                actual hasta el final del día. Debajo aparece el porcentaje restante.
+                actual hasta el final del día, incluyendo la parte restante del intervalo
+                actual. Debajo aparece el porcentaje restante.
               </li>
               <li>
                 <strong>Total Proyectado:</strong> suma de Energía Recibida y Energía Estimada,
@@ -816,7 +826,8 @@
             <div class="note">
               <p>
                 Si cambias el panel, la cantidad, la inclinación, la orientación o el factor,
-                los indicadores se recalculan de inmediato con los datos ya cargados.
+                los indicadores se recalculan de inmediato con los datos ya cargados. También
+                se actualizan cada minuto aunque no cambies nada.
               </p>
             </div>
           </div>
@@ -829,12 +840,14 @@
             <ul>
               <li>
                 <strong>Received Energy:</strong> energy accumulated from the start of the day
-                up to the current time. It is shown in green, matching the "Received" series
+                up to the current time. It includes only the elapsed part of the current
+                15-minute interval. It is shown in green, matching the "Received" series
                 of the chart. The percentage of the daily total elapsed appears below it.
               </li>
               <li>
                 <strong>Estimated Energy:</strong> energy expected from the current time to
-                the end of the day. The remaining percentage appears below it.
+                the end of the day, including the remaining part of the current interval.
+                The remaining percentage appears below it.
               </li>
               <li>
                 <strong>Projected Total:</strong> sum of Received Energy and Estimated Energy,
@@ -849,7 +862,8 @@
             <div class="note">
               <p>
                 If you change the panel, quantity, tilt, orientation or factor, the indicators
-                are recalculated immediately with the data already loaded.
+                are recalculated immediately with the data already loaded. They also refresh
+                every minute even if you change nothing.
               </p>
             </div>
           </div>
@@ -867,8 +881,8 @@
               batería. El valor se guarda y se usa en los cálculos.
             </p>
             <figure>
-              <img src="img/manual/battery-control.png" alt="Control de batería con nivel actual, carga final estimada y excedente" loading="lazy" />
-              <figcaption>Control de batería: nivel actual, capacidad actual, carga final estimada del ciclo y excedente.</figcaption>
+              <img src="img/manual/battery-control.png" alt="Control de batería con nivel actual, estado de carga solar, carga final estimada y excedente" loading="lazy" />
+              <figcaption>Control de batería: nivel actual, capacidad actual, carga final estimada, estado de carga con energía solar y excedente.</figcaption>
             </figure>
             <ul>
               <li>
@@ -878,8 +892,18 @@
               <li>
                 <strong>Carga final estimada (ciclo completo):</strong> energía que tendría la
                 batería al final del día, limitada al 100% de su capacidad. Se calcula como
-                carga actual + producción FV estimada del día, aplicando el límite de potencia
-                de entrada si está configurado.
+                carga actual + producción FV restante desde la hora actual hasta el final del
+                día, aplicando el límite de potencia de entrada si está configurado.
+              </li>
+              <li>
+                <strong>Estado de carga con energía solar:</strong> indica si la producción FV
+                restante del día alcanza para llenar la batería:
+                <ul>
+                  <li><em>Sí, se puede cargar completamente:</em> la energía restante cubre el espacio libre.</li>
+                  <li><em>Parcialmente:</em> la energía restante solo cubre una parte del espacio libre.</li>
+                  <li><em>Batería llena:</em> la batería ya está al 100%.</li>
+                  <li><em>No hay energía solar suficiente para cargar:</em> no queda producción FV aprovechable hoy.</li>
+                </ul>
               </li>
               <li>
                 <strong>Excedente estimado:</strong> energía que sobraría una vez llena la
@@ -887,9 +911,9 @@
               </li>
             </ul>
             <p>
-              La carga final y el excedente se actualizan al recibir nueva irradiancia y al
-              cambiar cualquier dato relevante: panel, cantidad, orientación, inclinación,
-              factor, capacidad de la batería, límite de potencia o nivel actual.
+              Todos los valores se actualizan cada minuto con la hora actual y al cambiar
+              cualquier dato relevante: panel, cantidad, orientación, inclinación, factor,
+              capacidad de la batería, límite de potencia o nivel actual.
             </p>
           </div>
           <div class="lang-en">
@@ -898,8 +922,8 @@
               is saved and used in calculations.
             </p>
             <figure>
-              <img src="img/manual/battery-control.png" alt="Battery control with current level, estimated final charge and surplus" loading="lazy" />
-              <figcaption>Battery control: current level, current capacity, estimated final charge and surplus.</figcaption>
+              <img src="img/manual/battery-control.png" alt="Battery control with current level, solar charge status, estimated final charge and surplus" loading="lazy" />
+              <figcaption>Battery control: current level, current capacity, estimated final charge, solar charge status and surplus.</figcaption>
             </figure>
             <ul>
               <li>
@@ -909,8 +933,18 @@
               <li>
                 <strong>Estimated final charge (full cycle):</strong> energy the battery would
                 hold at the end of the day, limited to 100% of its capacity. It is calculated
-                as current charge + estimated daily PV production, applying the input power
-                limit if configured.
+                as current charge + remaining PV production from the current time to the end
+                of the day, applying the input power limit if configured.
+              </li>
+              <li>
+                <strong>Solar charge status:</strong> indicates whether the remaining PV
+                production today is enough to fill the battery:
+                <ul>
+                  <li><em>Sí, se puede cargar completamente:</em> remaining energy covers the free space.</li>
+                  <li><em>Parcialmente:</em> remaining energy covers only part of the free space.</li>
+                  <li><em>Batería llena:</em> the battery is already at 100%.</li>
+                  <li><em>No hay energía solar suficiente para cargar:</em> no usable PV production remains today.</li>
+                </ul>
               </li>
               <li>
                 <strong>Estimated surplus:</strong> energy left over after the battery is
@@ -918,9 +952,9 @@
               </li>
             </ul>
             <p>
-              Final charge and surplus update when new irradiance arrives and when any
-              relevant value changes: panel, quantity, orientation, tilt, factor, battery
-              capacity, power limit or current level.
+              All values refresh every minute using the current time and when any relevant
+              value changes: panel, quantity, orientation, tilt, factor, battery capacity,
+              power limit or current level.
             </p>
           </div>
         </section>
@@ -1065,7 +1099,9 @@
                 Tras iniciar el servicio, en la captura de la pantalla principal se ven:
                 Energía Recibida 0.79 kWh, Energía Estimada 1.28 kWh y Total Proyectado
                 2.07 kWh. Con la batería al 35% (0.36 kWh), la carga final estimada es
-                1.02 kWh (100%) y el excedente 1.41 kWh.
+                1.02 kWh (100%) y el excedente 1.41 kWh. Estos valores de batería
+                corresponden a una consulta cerca del inicio del día; si consultas más tarde,
+                solo se usa la producción solar restante y la carga final puede ser menor.
               </p>
               <p>
                 Interpretación: la producción diaria cubre por completo la batería y aún
@@ -1153,7 +1189,9 @@
                 After starting the service, the main screen capture shows: Received Energy
                 0.79 kWh, Estimated Energy 1.28 kWh and Projected Total 2.07 kWh. With the
                 battery at 35% (0.36 kWh), the estimated final charge is 1.02 kWh (100%) and
-                the surplus is 1.41 kWh.
+                the surplus is 1.41 kWh. These battery values correspond to a query near the
+                start of the day; if you check later, only the remaining solar production is
+                used and the final charge may be lower.
               </p>
               <p>
                 Interpretation: daily production completely fills the battery and still leaves
