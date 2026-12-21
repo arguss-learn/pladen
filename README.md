@@ -30,7 +30,7 @@ Si haces cambios en el repositorio, el workflow de GitHub Actions (`.github/work
 - Simulación de carga de baterías (porcentaje de carga final y excedente estimados)
 - Configuración de paneles: potencia (W), cantidad, inclinación, orientación con brújula y factor de rendimiento
 - Manual de usuario bilingüe (ES/EN) con ejemplos y capturas
-- Gráficos interactivos: energía acumulada, energía por intervalo (15 min) y producción fotovoltaica
+- Gráficos interactivos: producción fotovoltaica (kWh) e irradiancia solar horizontal (W/m²)
 - Métricas de energía solar recibida y estimada según la configuración FV
 - Guardado automático de la configuración (IndexedDB + localStorage)
 - Batería personalizada por capacidad (kWh)
@@ -99,7 +99,7 @@ Changes pushed to the repository are automatically deployed to that URL by the G
 - Battery charging simulation (estimated final charge percentage and surplus energy)
 - Panel configuration: power (W), quantity, tilt, orientation with compass and performance factor
 - Bilingual user manual (ES/EN) with examples and screenshots
-- Interactive charts: accumulated energy, energy per 15-minute interval and PV production
+- Interactive charts: PV production (kWh) and horizontal solar irradiance (W/m²)
 - Received and estimated solar energy metrics based on the PV configuration
 - Automatic configuration saving (IndexedDB + localStorage)
 - Custom battery capacity (kWh)

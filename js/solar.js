@@ -30,7 +30,9 @@ class SolarService {
     
     // Registro de vistas del gráfico. Para añadir otra gráfica:
     // registerChartView('id', { title, yTitle, legend, type, datasets: () => [...] })
-    this.currentChartView = 'accumulated';
+    // Vistas visibles en la interfaz. El resto se conserva para cálculos internos.
+    this.visibleChartViews = ['pv', 'irradiance'];
+    this.currentChartView = 'pv';
     this.chartViews = {
       accumulated: {
         title: 'Energía solar acumulada',
@@ -69,7 +71,7 @@ class SolarService {
     // Recordar la última vista elegida tras recargar
     try {
       const savedView = localStorage.getItem('pladen_chart_view');
-      if (savedView && this.chartViews[savedView]) {
+      if (savedView && this.visibleChartViews.includes(savedView)) {
         this.currentChartView = savedView;
       }
     } catch (error) {
@@ -220,6 +222,7 @@ class SolarService {
   // Cambiar entre vistas de gráfico
   setChartView(viewId) {
     if (!this.chartViews[viewId] || this.currentChartView === viewId) return;
+    if (!this.visibleChartViews.includes(viewId)) return;
     
     this.currentChartView = viewId;
     this.initChart(viewId);
@@ -240,7 +243,10 @@ class SolarService {
 
   // Actualizar botones y título del selector de gráfico
   updateChartSwitchUI() {
-    const view = this.chartViews[this.currentChartView] || this.chartViews.accumulated;
+    if (!this.visibleChartViews.includes(this.currentChartView)) {
+      this.currentChartView = 'pv';
+    }
+    const view = this.chartViews[this.currentChartView] || this.chartViews.pv;
     const title = document.getElementById('chartTitle');
     if (title) title.textContent = view.title;
     
@@ -472,21 +478,40 @@ class SolarService {
     ctx.restore();
   }
 
-  // Iniciar temporizador que redibuja la línea cada minuto
+  // Iniciar temporizador: refresca datos dependientes de la hora cada minuto
   startTimeLineTicker() {
     if (this._timeLineTimer) {
       clearInterval(this._timeLineTimer);
     }
     this._timeLineTimer = setInterval(() => {
-      if (this.chart) {
-        this.chart.draw();
-      }
+      this.refreshForCurrentTime();
     }, 60000);
+  }
+
+  // Recalcular simulación y métricas con la hora actual (recibido/estimado/estado de carga)
+  refreshForCurrentTime() {
+    if (!this.chart) return;
+    if (!this.lastWeatherData || this.isUpdating) {
+      this.chart.draw();
+      return;
+    }
+    this.isUpdating = true;
+    try {
+      const simulation = this.simulateBatteryDay(this.lastWeatherData);
+      this.lastSimulation = simulation;
+      const view = this.chartViews[this.currentChartView] || this.chartViews.pv;
+      this.chart.data.datasets = view.datasets();
+      this.chart.update('none');
+      this.updateEnergyMetrics(simulation);
+      this.updateRealProduction(this.lastWeatherData);
+    } finally {
+      this.isUpdating = false;
+    }
   }
 
   // Inicializar gráfico principal
   initChart(viewId = this.currentChartView) {
-    if (!this.chartViews[viewId]) viewId = 'accumulated';
+    if (!this.visibleChartViews.includes(viewId)) viewId = 'pv';
     this.currentChartView = viewId;
     const view = this.chartViews[viewId];
     
@@ -683,7 +708,7 @@ class SolarService {
   // Crear leyenda personalizada
   createLegend(viewId = this.currentChartView) {
     const chartContainer = document.querySelector('.chart-container');
-    const view = this.chartViews[viewId] || this.chartViews.accumulated;
+    const view = this.chartViews[viewId] || this.chartViews.pv;
     const legendLabels = view.legend || ['kWh Recibidos', 'kWh Pronosticados'];
     const legendColors = view.legendColors || ['#34a853', '#1a73e8'];
     
@@ -985,17 +1010,14 @@ class SolarService {
       this.lastSimulation = simulation;
       
       // Obtener datasets según la vista activa
-      const view = this.chartViews[this.currentChartView] || this.chartViews.accumulated;
+      const view = this.chartViews[this.currentChartView] || this.chartViews.pv;
       this.chart.data.datasets = view.datasets();
       
       // Actualizar gráfico con animación suave (sin animación si los datos no cambiaron)
       this.chart.update(sameData ? 'none' : 'active');
       
-      // Actualizar métricas de energía e indicadores globales
+      // Actualizar métricas de energía e indicadores globales (incluye estado de batería)
       this.updateEnergyMetrics(simulation);
-      
-      // Mantener sincronizado el estado de batería mostrado
-      this.updateBatteryStatus();
       
       // Refrescar pronóstico extendido (hoy, mañana, pasado mañana) con nueva configuración/datos
       if (window.weatherService && typeof weatherService.updateForecast === 'function') {
@@ -1014,10 +1036,7 @@ class SolarService {
   // Actualizar producción real basado en hora actual (energía FV según configuración)
   updateRealProduction(weatherData) {
     if (Array.isArray(this.chartData) && this.chartData.length === 96) {
-      const accumulatedPv = this.chartData
-        .filter(d => d.isCurrent)
-        .reduce((sum, d) => sum + (d.pvEnergy || 0), 0);
-      this.updateActualProduction(accumulatedPv);
+      this.updateActualProduction(this.getPvEnergySplit().received);
       return;
     }
     
@@ -1063,17 +1082,9 @@ class SolarService {
 
   // Actualizar métricas de energía (usan la configuración FV: panel, cantidad, inclinación, orientación y factor)
   updateEnergyMetrics(simulation) {
-    const now = new Date();
-    const currentTime = now.getHours() + now.getMinutes() / 60;
-    
-    // Energía recibida hasta ahora (pasado)
-    const receivedTotal = this.chartData
-      .filter(d => d.isCurrent)
-      .reduce((sum, d) => sum + (d.pvEnergy || 0), 0);
-    
-    // Energía estimada restante (futuro)
-    const estimatedTotal = this.calculateRemainingPvProduction();
-    
+    const split = this.getPvEnergySplit();
+    const receivedTotal = split.received;
+    const estimatedTotal = split.remaining;
     // Total del día (completo) = recibido hasta ahora + estimado restante
     const dayTotal = receivedTotal + estimatedTotal;
     
@@ -1345,65 +1356,53 @@ class SolarService {
     }
   }
 
-  // Calcular producción FV estimada restante del día (desde hora actual hasta final del día)
-  calculateRemainingPvProduction() {
+  // Dividir la producción FV del día según la hora actual:
+  // recibido (intervalos completos + parte transcurrida del intervalo actual) y restante.
+  getPvEnergySplit(maxIntervalEnergy = Infinity) {
+    const result = { received: 0, remaining: 0 };
     if (!this.chartData || !Array.isArray(this.chartData) || this.chartData.length === 0) {
-      return 0;
+      return result;
     }
-    
     const now = new Date();
-    const currentTime = now.getHours() + now.getMinutes() / 60;
-    
-    // Sumar solo la producción futura (después de la hora actual)
-    let remainingProduction = 0;
+    const currentTime = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+    const interval = 0.25;
     for (let i = 0; i < this.chartData.length; i++) {
       const data = this.chartData[i];
-      if (data.hour > currentTime) {
-        // Solo incluir producción futura
-        remainingProduction += (data.pvEnergy || 0);
+      const energy = Math.min(data.pvEnergy || 0, maxIntervalEnergy);
+      const start = data.hour;
+      const end = start + interval;
+      if (currentTime >= end) {
+        result.received += energy;
+      } else if (currentTime <= start) {
+        result.remaining += energy;
+      } else {
+        const elapsed = (currentTime - start) / interval;
+        result.received += energy * elapsed;
+        result.remaining += energy * (1 - elapsed);
       }
     }
-    
-    return remainingProduction;
+    return result;
+  }
+
+  // Calcular producción FV estimada restante del día (desde hora actual hasta final del día)
+  calculateRemainingPvProduction() {
+    return this.getPvEnergySplit().remaining;
   }
 
   // Actualizar estado de batería en la UI
   updateBatteryStatus() {
     const capacity = Number(this.systemConfig.battery.capacity) || 0;
-    const currentCapacity = (this.batteryLevel / 100) * capacity;
+    const currentCapacity = capacity > 0 ? Math.min(capacity, (this.batteryLevel / 100) * capacity) : 0;
     const currentEl = document.getElementById('currentCapacity');
     if (currentEl) currentEl.textContent = `${currentCapacity.toFixed(2)} kWh`;
     
-    // Si hay datos meteorológicos, recalcular producción restante
-    let remainingPv = 0;
-    if (this.lastWeatherData) {
-      // Forzar actualización de chartData con los últimos datos
-      const simulation = this.simulateBatteryDay(this.lastWeatherData);
-      remainingPv = this.calculateRemainingPvProduction();
-    } else {
-      // Si no hay datos meteorológicos, usar el cálculo existente
-      remainingPv = this.calculateRemainingPvProduction();
-    }
-    
-    // Si hay límite de potencia de entrada, solo entra a la batería lo permitido
+    // Producción FV restante del día; aplica límite de potencia de entrada si existe
     const limit = this.systemConfig.powerLimit;
-    if (limit && limit.enabled && Number(limit.maxInput) > 0 && Array.isArray(this.chartData)) {
-      const now = new Date();
-      const currentTime = now.getHours() + now.getMinutes() / 60;
-      
-      // Calcular excedente permitido por cada intervalo
-      const maxInterval = (Number(limit.maxInput) / 1000) * 0.25;
-      let limitedRemainingPv = 0;
-      
-      for (let i = 0; i < this.chartData.length; i++) {
-        const data = this.chartData[i];
-        if (data.hour > currentTime) {
-          // Limitar la energía permitida por intervalo
-          limitedRemainingPv += Math.min(data.pvEnergy || 0, maxInterval);
-        }
-      }
-      remainingPv = limitedRemainingPv;
-    }
+    const hasLimit = limit && limit.enabled && Number(limit.maxInput) > 0;
+    const split = hasLimit
+      ? this.getPvEnergySplit((Number(limit.maxInput) / 1000) * 0.25)
+      : this.getPvEnergySplit();
+    const remainingPv = split.remaining;
     
     // Energía disponible al final del día (carga actual + producción restante)
     const energyAvailable = currentCapacity + remainingPv;
@@ -1411,11 +1410,26 @@ class SolarService {
     const finalPercent = capacity > 0 ? (finalCharge / capacity) * 100 : 0;
     const surplus = Math.max(0, energyAvailable - capacity);
     
-    // Determinar si la batería se puede cargar completamente
-    const canFullyCharge = remainingPv >= (capacity - currentCapacity);
-    const chargeStatus = canFullyCharge ? 'Sí, se puede cargar completamente' : 
-                        remainingPv > 0 ? `Parcialmente (+${remainingPv.toFixed(2)} kWh)` : 
-                        'No hay energía solar suficiente para cargar';
+    // Estado de carga: energía realmente añadida a la batería (limitada por su capacidad)
+    const room = Math.max(0, capacity - currentCapacity);
+    const addedEnergy = Math.max(0, finalCharge - currentCapacity);
+    const isFull = capacity > 0 && currentCapacity >= capacity - 1e-9;
+    const canFullyCharge = !isFull && remainingPv >= room;
+    let chargeStatus;
+    let chargeClass;
+    if (isFull) {
+      chargeStatus = 'Batería llena';
+      chargeClass = 'status-value can-charge';
+    } else if (canFullyCharge) {
+      chargeStatus = 'Sí, se puede cargar completamente';
+      chargeClass = 'status-value can-charge';
+    } else if (addedEnergy > 0) {
+      chargeStatus = `Parcialmente (+${addedEnergy.toFixed(2)} kWh)`;
+      chargeClass = 'status-value partial-charge';
+    } else {
+      chargeStatus = 'No hay energía solar suficiente para cargar';
+      chargeClass = 'status-value no-charge';
+    }
     
     const finalEl = document.getElementById('finalEstimate');
     if (finalEl) finalEl.textContent = `${energyAvailable.toFixed(2)} kWh`;
@@ -1424,20 +1438,12 @@ class SolarService {
     const chargeStatusEl = document.getElementById('chargeStatus');
     if (finalChargeEl) {
       finalChargeEl.textContent = `${finalCharge.toFixed(2)} kWh (${finalPercent.toFixed(1)}%)`;
-      // Añadir información de estado de carga
       finalChargeEl.title = chargeStatus;
     }
     
     if (chargeStatusEl) {
       chargeStatusEl.textContent = chargeStatus;
-      // Cambiar color según el estado
-      if (canFullyCharge) {
-        chargeStatusEl.className = 'status-value can-charge';
-      } else if (remainingPv > 0) {
-        chargeStatusEl.className = 'status-value partial-charge';
-      } else {
-        chargeStatusEl.className = 'status-value no-charge';
-      }
+      chargeStatusEl.className = chargeClass;
     }
     
     const surplusEl = document.getElementById('estimatedSurplus');
@@ -1449,11 +1455,11 @@ class SolarService {
     if (levelSlider) levelSlider.value = this.batteryLevel;
     if (levelInput) levelInput.value = this.batteryLevel;
     
-    // Devolver información adicional para depuración
     return {
       currentCapacity,
       remainingPv,
       energyAvailable,
+      addedEnergy,
       canFullyCharge,
       chargeStatus
     };

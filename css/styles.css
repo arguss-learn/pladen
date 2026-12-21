@@ -1032,6 +1032,10 @@ body {
     height: 160px;
     flex: 0 0 160px;
   }
+  body {
+    /* Evita fallos de background-attachment: fixed en móvil */
+    background-attachment: scroll;
+  }
 }
 
 /* Transiciones suaves */

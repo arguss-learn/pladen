@@ -529,7 +529,7 @@
               <li><strong>Cabecera:</strong> título, última actualización de datos y estado de conexión.</li>
               <li><strong>Barra de control:</strong> iniciar/detener servicio, ubicación y manual.</li>
               <li><strong>Indicadores globales:</strong> Energía Recibida, Energía Estimada y Total Proyectado.</li>
-              <li><strong>Gráfico principal:</strong> vistas Acumulada, Por intervalo (15 min) y Producción FV.</li>
+              <li><strong>Gráfico principal:</strong> vistas Producción FV e Irradiancia.</li>
               <li><strong>Configuración del sistema:</strong> panel, orientación, inclinación, rendimiento, batería y límite de potencia.</li>
               <li><strong>Control de batería:</strong> nivel actual y estimados del ciclo de carga.</li>
               <li><strong>Pronóstico extendido:</strong> Hoy, Mañana y Pasado mañana.</li>
@@ -545,7 +545,7 @@
               <li><strong>Header:</strong> title, last data update and connection status.</li>
               <li><strong>Control bar:</strong> start/stop service, location and manual.</li>
               <li><strong>Global indicators:</strong> Received Energy, Estimated Energy and Projected Total.</li>
-              <li><strong>Main chart:</strong> Accumulated, Per interval (15 min) and PV Production views.</li>
+              <li><strong>Main chart:</strong> PV Production and Irradiance views.</li>
               <li><strong>System configuration:</strong> panel, orientation, tilt, performance, battery and power limit.</li>
               <li><strong>Battery control:</strong> current level and charge-cycle estimates.</li>
               <li><strong>Extended forecast:</strong> Today, Tomorrow and Day after tomorrow.</li>
@@ -724,32 +724,27 @@
             <span class="lang-en">5. Charts</span>
           </h2>
           <div class="lang-es">
-            <p>El gráfico principal tiene tres vistas, seleccionables con los botones superiores:</p>
+            <p>El gráfico principal tiene dos vistas, seleccionables con los botones superiores:</p>
             <ul>
-              <li>
-                <strong>Acumulada:</strong> energía acumulada del día en kWh. La serie verde
-                (<span class="color-chip chip-green"></span> Recibida) cubre las horas ya
-                transcurridas; la azul (<span class="color-chip chip-blue"></span> Pronosticada)
-                cubre el resto del día. La línea roja discontinua marca la hora actual.
-              </li>
-              <li>
-                <strong>Por intervalo (15 min):</strong> energía producida en cada intervalo
-                de 15 minutos.
-              </li>
               <li>
                 <strong>Producción FV:</strong> barras de producción fotovoltaica cada 15 minutos
                 (verde recibida, azul pronosticada) y línea naranja
                 (<span class="color-chip chip-orange"></span>) con el acumulado del día en el
-                eje derecho.
+                eje derecho. Usa irradiancia inclinada, panel, cantidad y factor de rendimiento.
+              </li>
+              <li>
+                <strong>Irradiancia:</strong> irradiancia solar horizontal en W/m² por intervalo
+                de 15 minutos (amarillo real, azul punteado pronosticada). No incluye pérdidas
+                del sistema.
               </li>
             </ul>
             <p>
               Al pasar el cursor o el dedo sobre el gráfico aparece un tooltip con la hora,
-              el valor en kWh y el tipo de dato (recibido o pronosticado).
+              el valor y la unidad (kWh o W/m²).
             </p>
             <figure>
-              <img src="img/manual/chart-tooltip.png" alt="Gráfico acumulado con tooltip mostrando hora y valor en kWh" loading="lazy" />
-              <figcaption>Tooltip sobre el gráfico: muestra hora, dataset y valor en kWh.</figcaption>
+              <img src="img/manual/chart-tooltip.png" alt="Gráfico con tooltip mostrando hora y valor" loading="lazy" />
+              <figcaption>Tooltip sobre el gráfico: muestra hora, dataset y valor.</figcaption>
             </figure>
             <figure>
               <img src="img/manual/chart-pv.png" alt="Vista de producción fotovoltaica con barras de 15 minutos y línea acumulada" loading="lazy" />
@@ -757,32 +752,27 @@
             </figure>
           </div>
           <div class="lang-en">
-            <p>The main chart has three views, selectable with the top buttons:</p>
+            <p>The main chart has two views, selectable with the top buttons:</p>
             <ul>
-              <li>
-                <strong>Accumulated:</strong> daily accumulated energy in kWh. The green series
-                (<span class="color-chip chip-green"></span> Received) covers elapsed hours;
-                the blue one (<span class="color-chip chip-blue"></span> Forecast) covers the
-                rest of the day. The dashed red line marks the current time.
-              </li>
-              <li>
-                <strong>Per interval (15 min):</strong> energy produced in each 15-minute
-                interval.
-              </li>
               <li>
                 <strong>PV Production:</strong> 15-minute PV production bars (green received,
                 blue forecast) and orange line
                 (<span class="color-chip chip-orange"></span>) with the daily accumulated
-                total on the right axis.
+                total on the right axis. Uses tilted irradiance, panel, quantity and
+                performance factor.
+              </li>
+              <li>
+                <strong>Irradiance:</strong> horizontal solar irradiance in W/m² per 15-minute
+                interval (yellow actual, dashed blue forecast). Excludes system losses.
               </li>
             </ul>
             <p>
-              Hovering or touching the chart shows a tooltip with the time, the kWh value and
-              the data type (received or forecast).
+              Hovering or touching the chart shows a tooltip with the time, value and unit
+              (kWh or W/m²).
             </p>
             <figure>
-              <img src="img/manual/chart-tooltip.png" alt="Accumulated chart with tooltip showing time and value in kWh" loading="lazy" />
-              <figcaption>Chart tooltip: shows time, dataset and value in kWh.</figcaption>
+              <img src="img/manual/chart-tooltip.png" alt="Chart with tooltip showing time and value" loading="lazy" />
+              <figcaption>Chart tooltip: shows time, dataset and value.</figcaption>
             </figure>
             <figure>
               <img src="img/manual/chart-pv.png" alt="PV production view with 15-minute bars and accumulated line" loading="lazy" />
