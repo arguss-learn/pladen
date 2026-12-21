@@ -999,27 +999,35 @@ class SolarService {
 
   // Actualizar métricas de energía (usan la configuración FV: panel, cantidad, inclinación, orientación y factor)
   updateEnergyMetrics(simulation) {
+    const now = new Date();
+    const currentTime = now.getHours() + now.getMinutes() / 60;
+    
+    // Energía recibida hasta ahora (pasado)
     const receivedTotal = this.chartData
       .filter(d => d.isCurrent)
       .reduce((sum, d) => sum + (d.pvEnergy || 0), 0);
-    const estimatedTotal = this.chartData
-      .filter(d => !d.isCurrent)
-      .reduce((sum, d) => sum + (d.pvEnergy || 0), 0);
-    const dayTotal = receivedTotal + estimatedTotal;
+    
+    // Energía estimada restante (futuro)
+    const estimatedTotal = this.calculateRemainingPvProduction();
+    
+    // Total del día (completo)
+    const dayTotal = receivedTotal + (this.lastSimulation && Number.isFinite(this.lastSimulation.totalPvProduction) 
+      ? this.lastSimulation.totalPvProduction 
+      : receivedTotal + estimatedTotal);
     
     // Actualizar UI
     const receivedEl = document.getElementById('energyReceived');
     const estimatedEl = document.getElementById('energyEstimated');
     const totalEl = document.getElementById('totalEnergy');
-    if (receivedEl) receivedEl.textContent = `${receivedTotal.toFixed(2)} kWh`;
-    if (estimatedEl) estimatedEl.textContent = `${estimatedTotal.toFixed(2)} kWh`;
-    if (totalEl) totalEl.textContent = `${dayTotal.toFixed(2)} kWh`;
+    if (receivedEl) receivedEl.textContent = `${receivedTotal.toFixed(2)} kWh (recibido hasta ahora)`;
+    if (estimatedEl) estimatedEl.textContent = `${estimatedTotal.toFixed(2)} kWh (estimado restante del día)`;
+    if (totalEl) totalEl.textContent = `${dayTotal.toFixed(2)} kWh (total día)`;
     
     const receivedPctEl = document.getElementById('energyReceivedPct');
     const estimatedPctEl = document.getElementById('energyEstimatedPct');
     const receivedPct = dayTotal > 0 ? Math.round((receivedTotal / dayTotal) * 100) : 0;
     const estimatedPct = dayTotal > 0 ? Math.max(0, 100 - receivedPct) : 0;
-    if (receivedPctEl) receivedPctEl.textContent = `${receivedPct}% del día`;
+    if (receivedPctEl) receivedPctEl.textContent = `${receivedPct}% del día (hasta ahora)`;
     if (estimatedPctEl) estimatedPctEl.textContent = `${estimatedPct}% restante`;
     
     // Actualizar estado de batería
@@ -1275,6 +1283,28 @@ class SolarService {
     }
   }
 
+  // Calcular producción FV estimada restante del día (desde hora actual hasta final del día)
+  calculateRemainingPvProduction() {
+    if (!this.chartData || !Array.isArray(this.chartData) || this.chartData.length === 0) {
+      return 0;
+    }
+    
+    const now = new Date();
+    const currentTime = now.getHours() + now.getMinutes() / 60;
+    
+    // Sumar solo la producción futura (después de la hora actual)
+    let remainingProduction = 0;
+    for (let i = 0; i < this.chartData.length; i++) {
+      const data = this.chartData[i];
+      if (data.hour > currentTime) {
+        // Solo incluir producción futura
+        remainingProduction += (data.pvEnergy || 0);
+      }
+    }
+    
+    return remainingProduction;
+  }
+
   // Actualizar estado de batería en la UI
   updateBatteryStatus() {
     const capacity = Number(this.systemConfig.battery.capacity) || 0;
@@ -1282,30 +1312,62 @@ class SolarService {
     const currentEl = document.getElementById('currentCapacity');
     if (currentEl) currentEl.textContent = `${currentCapacity.toFixed(2)} kWh`;
     
-    // Producción FV total estimada del día (simulación más reciente)
-    let totalPv = (this.lastSimulation && Number.isFinite(this.lastSimulation.totalPvProduction))
-      ? this.lastSimulation.totalPvProduction
-      : this.expectedProduction;
+    // Producción FV restante estimada del día (desde hora actual hasta final del día)
+    let remainingPv = this.calculateRemainingPvProduction();
     
     // Si hay límite de potencia de entrada, solo entra a la batería lo permitido
     const limit = this.systemConfig.powerLimit;
     if (limit && limit.enabled && Number(limit.maxInput) > 0 && Array.isArray(this.chartData)) {
+      const now = new Date();
+      const currentTime = now.getHours() + now.getMinutes() / 60;
+      
+      // Calcular excedente permitido por cada intervalo
       const maxInterval = (Number(limit.maxInput) / 1000) * 0.25;
-      totalPv = this.chartData.reduce((sum, d) => sum + Math.min(d.pvEnergy || 0, maxInterval), 0);
+      let limitedRemainingPv = 0;
+      
+      for (let i = 0; i < this.chartData.length; i++) {
+        const data = this.chartData[i];
+        if (data.hour > currentTime) {
+          // Limitar la energía permitida por intervalo
+          limitedRemainingPv += Math.min(data.pvEnergy || 0, maxInterval);
+        }
+      }
+      remainingPv = limitedRemainingPv;
     }
     
-    // Energía disponible al final del ciclo completo de carga (limitada por capacidad)
-    const energyAvailable = currentCapacity + totalPv;
+    // Energía disponible al final del día (carga actual + producción restante)
+    const energyAvailable = currentCapacity + remainingPv;
     const finalCharge = capacity > 0 ? Math.min(capacity, energyAvailable) : energyAvailable;
     const finalPercent = capacity > 0 ? (finalCharge / capacity) * 100 : 0;
     const surplus = Math.max(0, energyAvailable - capacity);
+    
+    // Determinar si la batería se puede cargar completamente
+    const canFullyCharge = remainingPv >= (capacity - currentCapacity);
+    const chargeStatus = canFullyCharge ? 'Sí, se puede cargar completamente' : 
+                        remainingPv > 0 ? `Parcialmente (+${remainingPv.toFixed(2)} kWh)` : 
+                        'No hay energía solar suficiente para cargar';
     
     const finalEl = document.getElementById('finalEstimate');
     if (finalEl) finalEl.textContent = `${energyAvailable.toFixed(2)} kWh`;
     
     const finalChargeEl = document.getElementById('estimatedFinalCharge');
+    const chargeStatusEl = document.getElementById('chargeStatus');
     if (finalChargeEl) {
       finalChargeEl.textContent = `${finalCharge.toFixed(2)} kWh (${finalPercent.toFixed(1)}%)`;
+      // Añadir información de estado de carga
+      finalChargeEl.title = chargeStatus;
+    }
+    
+    if (chargeStatusEl) {
+      chargeStatusEl.textContent = chargeStatus;
+      // Cambiar color según el estado
+      if (canFullyCharge) {
+        chargeStatusEl.className = 'status-value can-charge';
+      } else if (remainingPv > 0) {
+        chargeStatusEl.className = 'status-value partial-charge';
+      } else {
+        chargeStatusEl.className = 'status-value no-charge';
+      }
     }
     
     const surplusEl = document.getElementById('estimatedSurplus');
@@ -1316,6 +1378,15 @@ class SolarService {
     const levelInput = document.getElementById('batteryLevelInput');
     if (levelSlider) levelSlider.value = this.batteryLevel;
     if (levelInput) levelInput.value = this.batteryLevel;
+    
+    // Devolver información adicional para depuración
+    return {
+      currentCapacity,
+      remainingPv,
+      energyAvailable,
+      canFullyCharge,
+      chargeStatus
+    };
   }
 
   // Actualizar comparación producción

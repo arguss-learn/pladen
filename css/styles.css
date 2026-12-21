@@ -1235,3 +1235,19 @@ body {
   overflow-x: auto;
   white-space: pre-wrap;
 }
+
+/* Estados de carga de batería */
+.status-value.can-charge {
+  color: #34a853;
+  font-weight: 600;
+}
+
+.status-value.partial-charge {
+  color: #fbbc04;
+  font-weight: 600;
+}
+
+.status-value.no-charge {
+  color: #ea4335;
+  font-weight: 600;
+}
