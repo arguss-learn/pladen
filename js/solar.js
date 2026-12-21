@@ -1424,7 +1424,7 @@ class SolarService {
       chargeStatus = 'Sí, se puede cargar completamente';
       chargeClass = 'status-value can-charge';
     } else if (addedEnergy > 0) {
-      chargeStatus = `Parcialmente (+${addedEnergy.toFixed(2)} kWh)`;
+      chargeStatus = `Parcialmente: +${addedEnergy.toFixed(2)} kWh, carga final ${finalCharge.toFixed(2)} kWh (${finalPercent.toFixed(1)}%)`;
       chargeClass = 'status-value partial-charge';
     } else {
       chargeStatus = 'No hay energía solar suficiente para cargar';
