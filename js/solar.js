@@ -8,12 +8,7 @@ class SolarService {
         area: 2, // m²
         efficiency: 0.2
       },
-      battery: {
-        capacity: 5, // kWh
-        currentCharge: 0, // kWh
-        maxChargeRate: 3, // kW
-        maxDischargeRate: 2 // kW
-      },
+      battery: SolarService.defaultBattery(),
       powerLimit: {
         enabled: false,
         maxInput: 0 // Watts (0 = sin límite)
@@ -85,6 +80,23 @@ class SolarService {
     // La inicialización se realiza desde PLADENApp después de dbManager.init
   }
 
+  // Batería por defecto (1 kWh) cuando no hay configuración guardada
+  static defaultBattery() {
+    return {
+      id: 'battery-1024wh',
+      name: 'Batería 1kWh (1024Wh)',
+      capacity: 1.024, // kWh
+      currentCharge: 0, // kWh
+      maxChargeRate: 0.5, // kW
+      maxDischargeRate: 0.3, // kW
+      voltage: 24,
+      chemistry: 'LiFePO4',
+      cycles: 3000,
+      manufacturer: 'EcoFlow',
+      description: 'Batería portátil EcoFlow de 1024Wh'
+    };
+  }
+
   // Configuración FV por defecto (persistida en systemConfig.pv)
   static defaultPvConfig() {
     return {
@@ -115,7 +127,7 @@ class SolarService {
       performanceFactor: Number.isFinite(factor) ? Math.max(0.1, Math.min(1, factor)) : defaults.performanceFactor
     };
     
-    if (base.battery) {
+    if (base.battery && base.battery.id) {
       const capacity = Number(base.battery.capacity);
       if (Number.isFinite(capacity) && capacity > 0) {
         const currentCharge = Number(base.battery.currentCharge);
@@ -127,6 +139,9 @@ class SolarService {
             : 0
         };
       }
+    } else {
+      // Sin batería identificada: usar la batería por defecto (1 kWh)
+      base.battery = SolarService.defaultBattery();
     }
     return base;
   }
