@@ -1074,10 +1074,8 @@ class SolarService {
     // Energía estimada restante (futuro)
     const estimatedTotal = this.calculateRemainingPvProduction();
     
-    // Total del día (completo)
-    const dayTotal = receivedTotal + (this.lastSimulation && Number.isFinite(this.lastSimulation.totalPvProduction) 
-      ? this.lastSimulation.totalPvProduction 
-      : receivedTotal + estimatedTotal);
+    // Total del día (completo) = recibido hasta ahora + estimado restante
+    const dayTotal = receivedTotal + estimatedTotal;
     
     // Actualizar UI
     const receivedEl = document.getElementById('energyReceived');
