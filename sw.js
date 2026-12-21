@@ -1,18 +1,20 @@
-const CACHE_NAME = 'pladen-v11';
+const CACHE_NAME = 'pladen-v12';
 const API_CACHE_NAME = 'pladen-api-v1';
 const STATIC_CACHE_URLS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/css/styles.css',
-  '/js/logger.js',
-  '/js/logger-ui.js',
-  '/js/app.js',
-  '/js/db.js',
-  '/js/panels.js',
-  '/js/weather.js',
-  '/js/solar.js',
-  '/js/utils.js'
+  './',
+  './index.html',
+  './manifest.json',
+  './css/styles.css',
+  './js/logger.js',
+  './js/logger-ui.js',
+  './js/app.js',
+  './js/db.js',
+  './js/panels.js',
+  './js/weather.js',
+  './js/solar.js',
+  './js/chart.js',
+  './js/utils.js',
+  './assets/icons/icon-192x192.png'
 ];
 
 // Instalación del Service Worker

@@ -39,6 +39,6 @@ La carpeta y el archivo de log están ignorados por Git.
 
 ## Desarrollado para
 
-- Usuarios con sistemas solares en Cuba
-- Planificación diaria de energía
-- Condiciones de internet limitado
+- Inicialmente para usuarios con sistemas solares en Cuba, pero no limitado a ello
+- Planificación diaria de energía, para tener una idea clara de como será su generación lo más cercana posible
+- Condiciones de internet limitado o inestable

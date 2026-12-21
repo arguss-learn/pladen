@@ -637,7 +637,7 @@ window.addEventListener('unhandledrejection', (event) => {
 // Registrar service worker
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js')
+    navigator.serviceWorker.register('./sw.js')
       .then(registration => {
         logger.info('ServiceWorker', 'Service Worker registrado', { scope: registration.scope });
       })
