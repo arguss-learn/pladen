@@ -44,7 +44,9 @@
             PLADEN - Planificador diario de energía solar
           </h1>
           <div class="header-meta">
-            <span class="last-update" id="lastUpdate">Última actualización: --</span>
+            <span class="last-update" id="lastUpdate"
+              >Última actualización: --</span
+            >
             <div class="status-indicator">
               <span id="connectionStatus" class="status-dot offline"></span>
               <span id="statusText">Sin conexión</span>
@@ -230,7 +232,10 @@
                   value="20"
                   aria-label="Inclinación en grados"
                 />
-                <small class="pv-hint">Arrastra la aguja o usa las flechas para orientar los paneles.</small>
+                <small class="pv-hint"
+                  >Arrastra la aguja o usa las flechas para orientar los
+                  paneles.</small
+                >
               </div>
             </div>
           </div>
@@ -246,7 +251,8 @@
               value="0.82"
             />
             <small style="color: #666; font-size: 12px">
-              Pérdidas por cables, inversor, temperatura y suciedad (por defecto 0.82)
+              Pérdidas por cables, inversor, temperatura y suciedad (por defecto
+              0.82)
             </small>
           </div>
 
@@ -285,7 +291,7 @@
 
       <!-- Panel de control de batería -->
       <div class="battery-control-panel">
-        <h3>Control de batería</h3>
+        <h3>Calculadora de carga de batería</h3>
         <div class="battery-control-form">
           <div class="form-group">
             <label>Carga actual de batería (%)</label>
@@ -319,11 +325,17 @@
               <span class="status-value" id="currentCapacity">0.0 kWh</span>
             </div>
             <div class="status-item">
-              <span class="status-label">Carga final estimada (ciclo completo):</span>
-              <span class="status-value" id="estimatedFinalCharge">0.0 kWh (0%)</span>
+              <span class="status-label"
+                >Carga final estimada (ciclo completo):</span
+              >
+              <span class="status-value" id="estimatedFinalCharge"
+                >0.0 kWh (0%)</span
+              >
             </div>
             <div class="status-item">
-              <span class="status-label">Estado de carga con energía solar:</span>
+              <span class="status-label"
+                >Estado de carga con energía solar:</span
+              >
               <span class="status-value" id="chargeStatus">Calculando...</span>
             </div>
             <div class="status-item">
