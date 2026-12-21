@@ -1,0 +1,651 @@
+// Aplicación principal PLADEN
+
+class PLADENApp {
+  constructor() {
+    this.isRunning = false;
+    this.serviceStateKey = 'pladen_service_running';
+    this.init();
+  }
+
+  async init() {
+    try {
+      logger.info('App', 'Iniciando PLADEN');
+      
+      // Configurar eventos primero para que la UI responda aunque falle un servicio
+      this.setupEventListeners();
+      logger.debug('App', 'Event listeners configurados');
+      
+      // Inicializar servicios
+      await this.initializeServices();
+      logger.debug('App', 'Servicios inicializados');
+      
+      // Cargar estado guardado de batería
+      await this.loadBatteryState();
+      logger.debug('App', 'Estado de batería cargado');
+      
+      // Restaurar estado activado del servicio tras recargar la página
+      await this.restoreServiceState();
+      
+      // Verificar conexión a internet
+      this.checkConnection();
+      
+      // Configurar actualizaciones periódicas
+      this.setupPeriodicUpdates();
+      
+      logger.info('App', 'PLADEN inicializado correctamente');
+    } catch (error) {
+      logger.error('App', 'Error al inicializar PLADEN', error);
+      PLADEN.showAlert('Error al inicializar la aplicación', 'error');
+    }
+  }
+
+  // Guardar si el servicio está activado
+  saveServiceState() {
+    try {
+      localStorage.setItem(this.serviceStateKey, this.isRunning ? 'true' : 'false');
+    } catch (error) {
+      logger.warn('App', 'No se pudo guardar el estado del servicio', error);
+    }
+  }
+
+  // Restaurar servicio si estaba activado antes de recargar
+  async restoreServiceState() {
+    try {
+      const saved = localStorage.getItem(this.serviceStateKey);
+      if (saved !== 'true') return;
+      
+      weatherService.resetFirstUpdate();
+      await weatherService.start();
+      this.isRunning = true;
+      this.updateToggleButton();
+      
+      logger.info('App', 'Servicio meteorológico restaurado como activado');
+    } catch (error) {
+      logger.error('App', 'Error al restaurar el estado del servicio', error);
+    }
+  }
+
+  // Actualizar apariencia del botón de servicio
+  updateToggleButton() {
+    const toggleBtn = document.getElementById('toggleService');
+    if (!toggleBtn) return;
+    const btnText = toggleBtn.querySelector('.btn-text');
+    const btnIcon = toggleBtn.querySelector('.btn-icon');
+    
+    if (this.isRunning) {
+      toggleBtn.classList.add('active');
+      btnText.textContent = 'Detener servicio';
+      btnIcon.textContent = '⏸';
+    } else {
+      toggleBtn.classList.remove('active');
+      btnText.textContent = 'Iniciar servicio';
+      btnIcon.textContent = '▶';
+    }
+  }
+
+  // Cargar estado guardado de batería
+  async loadBatteryState() {
+    if (window.solarService) {
+      const loaded = await window.solarService.loadBatteryState();
+      if (loaded) {
+        PLADEN.showAlert('Estado de batería cargado desde sesión anterior', 'info');
+      }
+    }
+  }
+
+  async initializeServices() {
+    // Inicializar servicios
+    await dbManager.init();
+    await weatherService.init();
+    await solarService.init();
+    
+    // Cargar configuración guardada
+    await this.loadConfiguration();
+  }
+
+  setupEventListeners() {
+    // Botón de toggle de servicio
+    const toggleBtn = document.getElementById('toggleService');
+    toggleBtn.addEventListener('click', () => this.toggleService());
+    
+    // Botón de ubicación
+    const locationBtn = document.getElementById('locationBtn');
+    locationBtn.addEventListener('click', () => this.showLocationModal());
+    
+    // Botón de guardar configuración
+    const saveConfigBtn = document.getElementById('saveConfig');
+    saveConfigBtn.addEventListener('click', () => this.saveConfiguration());
+    
+    // Selector de vista del gráfico
+    document.querySelectorAll('.chart-view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (window.solarService && window.solarService.setChartView) {
+          window.solarService.setChartView(btn.dataset.view);
+        }
+      });
+    });
+    
+    // Pestañas de pronóstico
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', (e) => this.switchTab(e.target.dataset.tab));
+    });
+    
+    // Modal de ubicación
+    const locationModal = document.getElementById('locationModal');
+    const closeModalBtns = document.querySelectorAll('.close-modal');
+    closeModalBtns.forEach(btn => {
+      btn.addEventListener('click', () => this.closeModal(locationModal));
+    });
+    
+    // Botón de confirmar ubicación
+    const confirmLocationBtn = document.getElementById('confirmLocation');
+    confirmLocationBtn.addEventListener('click', () => this.confirmLocation());
+    
+    // Botón de cerrar modal de API keys
+    const apiKeyModal = document.getElementById('apiKeyModal');
+    const apiKeyCloseBtn = apiKeyModal.querySelector('.close-modal');
+    if (apiKeyCloseBtn) {
+      apiKeyCloseBtn.addEventListener('click', closeApiKeyModal);
+    }
+    
+    // Eventos de batería
+    const batteryLevel = document.getElementById('batteryLevel');
+    const batteryLevelInput = document.getElementById('batteryLevelInput');
+    
+    batteryLevel.addEventListener('input', (e) => {
+      const value = parseFloat(e.target.value);
+      if (!isNaN(value)) {
+        solarService.setBatteryLevel(value);
+        batteryLevelInput.value = value;
+      }
+    });
+    
+    batteryLevelInput.addEventListener('input', (e) => {
+      const value = parseFloat(e.target.value);
+      if (!isNaN(value)) {
+        solarService.setBatteryLevel(value);
+        batteryLevel.value = value;
+      }
+    });
+    
+    // Eventos de conexión
+    window.addEventListener('online', () => this.handleOnline());
+    window.addEventListener('offline', () => this.handleOffline());
+    
+    // Eventos de API keys
+    document.addEventListener('DOMContentLoaded', () => this.checkApiKeys());
+  }
+
+  setupPeriodicUpdates() {
+    // Verificar conexión cada 30 segundos
+    setInterval(() => this.checkConnection(), 30000);
+    
+    // Limpiar datos antiguos cada 24 horas
+    setInterval(() => this.cleanOldData(), 24 * 60 * 60 * 1000);
+    
+    // Actualizar marcador horario cada minuto
+    setInterval(() => {
+      if (window.solarService && window.solarService.updateTimeMarker) {
+        window.solarService.updateTimeMarker();
+      }
+    }, 60000);
+  }
+
+  toggleService() {
+    if (this.isRunning) {
+      // Detener servicio
+      weatherService.stop();
+      this.isRunning = false;
+      this.updateToggleButton();
+      this.saveServiceState();
+      
+      logger.info('App', 'Servicio detenido por el usuario');
+      PLADEN.showAlert('Servicio detenido', 'info');
+    } else {
+      // Iniciar servicio
+      // Reiniciar indicador de primera actualización antes de arrancar
+      weatherService.resetFirstUpdate();
+      weatherService.start();
+      this.isRunning = true;
+      this.updateToggleButton();
+      this.saveServiceState();
+      
+      logger.info('App', 'Servicio iniciado por el usuario');
+      PLADEN.showAlert('Servicio iniciado', 'info');
+    }
+  }
+
+  showLocationModal() {
+    const modal = document.getElementById('locationModal');
+    modal.classList.add('active');
+    
+    // Inicializar mapa (simulado)
+    this.initializeMap();
+  }
+
+  closeModal(modal) {
+    modal.classList.remove('active');
+  }
+
+  // Obtener coordenadas GPS si están disponibles y dentro de Cuba
+  async getGPSCoordinates() {
+    if (!navigator.geolocation) {
+      return null;
+    }
+    
+    return new Promise((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const lat = position.coords.latitude;
+          const lon = position.coords.longitude;
+          
+          // Verificar que el GPS esté en Cuba (límites aproximados)
+          if (lat >= 19.8 && lat <= 23.3 && lon >= -85.0 && lon <= -74.0) {
+            resolve({ lat, lon });
+          } else {
+            resolve(null);
+          }
+        },
+        () => resolve(null),
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 60000
+        }
+      );
+    });
+  }
+
+  // Generar coordenada aleatoria dentro de Cuba
+  getRandomCubaCoordinates() {
+    const minLat = 19.8;
+    const maxLat = 23.2;
+    const minLon = -84.9;
+    const maxLon = -74.2;
+    
+    return {
+      lat: parseFloat((minLat + Math.random() * (maxLat - minLat)).toFixed(4)),
+      lon: parseFloat((minLon + Math.random() * (maxLon - minLon)).toFixed(4))
+    };
+  }
+
+  // Colocar o mover el marcador en el mapa
+  setMapMarker(lat, lon) {
+    if (!this.map) return;
+    
+    if (this.locationMarker) {
+      this.map.removeLayer(this.locationMarker);
+    }
+    
+    this.locationMarker = L.marker([lat, lon]).addTo(this.map);
+  }
+
+  // Actualizar coordenadas mostradas en el modal
+  updateSelectedCoords(lat, lon, source = null) {
+    const latStr = lat.toFixed(4);
+    const lonStr = lon.toFixed(4);
+    
+    const mapLat = document.getElementById('mapLat');
+    const mapLon = document.getElementById('mapLon');
+    if (mapLat) mapLat.textContent = latStr;
+    if (mapLon) mapLon.textContent = lonStr;
+    
+    document.getElementById('selectedLat').textContent = latStr;
+    document.getElementById('selectedLon').textContent = lonStr;
+    
+    if (source) {
+      PLADEN.showAlert(`Ubicación inicial: ${source}`, 'info');
+    }
+  }
+
+  async initializeMap() {
+    const mapContainer = document.getElementById('mapContainer');
+    
+    // Destruir mapa anterior si existe
+    if (this.map) {
+      this.map.remove();
+      this.map = null;
+      this.locationMarker = null;
+    }
+    
+    if (typeof L === 'undefined') {
+      logger.error('Location', 'Leaflet no está cargado');
+      mapContainer.innerHTML = '<p style="padding:16px;">No se pudo cargar el mapa. Verifique su conexión.</p>';
+      return;
+    }
+    
+    mapContainer.innerHTML = '<p style="padding:16px;">Cargando mapa...</p>';
+    
+    // Priorizar ubicación guardada para conservarla tras recargar
+    let coords = null;
+    let source = '';
+    const saved = weatherService.currentLocation;
+    if (saved && Number.isFinite(Number(saved.lat)) && Number.isFinite(Number(saved.lon))) {
+      coords = { lat: Number(saved.lat), lon: Number(saved.lon) };
+      source = 'ubicación guardada';
+      logger.info('Location', 'Usando ubicación guardada', coords);
+    }
+    
+    // Si no hay ubicación guardada, intentar GPS
+    if (!coords) {
+      coords = await this.getGPSCoordinates();
+      source = 'GPS del dispositivo';
+    }
+    
+    if (!coords) {
+      coords = this.getRandomCubaCoordinates();
+      source = 'coordenada aleatoria en Cuba';
+      logger.info('Location', 'GPS no disponible o fuera de Cuba; usando coordenada aleatoria', coords);
+    } else if (source === 'GPS del dispositivo') {
+      logger.info('Location', 'Coordenada GPS obtenida', coords);
+    }
+    
+    // El usuario pudo cerrar el modal mientras se obtenía el GPS
+    if (!document.getElementById('locationModal').classList.contains('active')) {
+      return;
+    }
+    
+    mapContainer.innerHTML = '';
+    
+    this.map = L.map(mapContainer).setView([coords.lat, coords.lon], 8);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(this.map);
+    
+    this.setMapMarker(coords.lat, coords.lon);
+    this.updateSelectedCoords(coords.lat, coords.lon, source);
+    
+    // Seleccionar ubicación con clic en el mapa
+    this.map.on('click', (e) => {
+      const lat = e.latlng.lat;
+      const lon = e.latlng.lng;
+      this.setMapMarker(lat, lon);
+      this.updateSelectedCoords(lat, lon);
+    });
+  }
+
+  async confirmLocation() {
+    const lat = parseFloat(document.getElementById('selectedLat').textContent);
+    const lon = parseFloat(document.getElementById('selectedLon').textContent);
+    if (isNaN(lat) || isNaN(lon)) {
+      PLADEN.showAlert('Seleccione una ubicación válida', 'warning');
+      return;
+    }
+    const name = `Ubicación ${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+    
+    await weatherService.setLocation(lat, lon, name);
+    this.closeModal(document.getElementById('locationModal'));
+    logger.info('Location', 'Ubicación confirmada', { lat, lon, name });
+    PLADEN.showAlert('Ubicación actualizada', 'info');
+  }
+
+  async saveConfiguration() {
+    try {
+      // Obtener valores del formulario
+      const panelType = document.getElementById('panelType').value;
+      const batteryType = document.getElementById('batteryType').value;
+      const powerLimit = document.getElementById('powerLimit').value;
+      
+      // Validar valores
+      if (!panelType && !batteryType && !powerLimit) {
+        PLADEN.showAlert('Por favor ingrese al menos un valor', 'warning');
+        return;
+      }
+      
+      // Configurar sistema
+      const config = { ...solarService.systemConfig };
+      
+      if (panelType) {
+        if (panelType === 'custom-panel') {
+          // Mostrar formulario para panel personalizado
+          PLADEN.showAlert('Funcionalidad de panel personalizado en desarrollo', 'info');
+        } else {
+          const panel = SolarComponents.getPanelById(panelType);
+          if (panel) {
+            config.panel = panel;
+          }
+        }
+      }
+      
+      if (batteryType) {
+        if (batteryType === 'custom-battery') {
+          // Mostrar formulario para batería personalizada
+          PLADEN.showAlert('Funcionalidad de batería personalizada en desarrollo', 'info');
+        } else {
+          const battery = SolarComponents.getBatteryById(batteryType);
+          if (battery) {
+            config.battery = battery;
+          }
+        }
+      }
+      
+      if (powerLimit) {
+        if (powerLimit === 'custom') {
+          // Mostrar formulario para límite personalizado
+          PLADEN.showAlert('Funcionalidad de límite personalizado en desarrollo', 'info');
+        } else {
+          config.powerLimit = {
+            enabled: true,
+            maxInput: parseInt(powerLimit)
+          };
+        }
+      }
+      
+      // Guardar configuración
+      await solarService.saveSystemConfig(config);
+      
+      // Actualizar UI
+      this.updateConfigurationUI(config);
+      
+      logger.info('Config', 'Configuración guardada', {
+        panel: config.panel && config.panel.id,
+        battery: config.battery && config.battery.id,
+        powerLimit: config.powerLimit
+      });
+      PLADEN.showAlert('Configuración guardada exitosamente', 'info');
+    } catch (error) {
+      logger.error('Config', 'Error al guardar configuración', error);
+      PLADEN.showAlert('Error al guardar configuración', 'error');
+    }
+  }
+
+  updateConfigurationUI(config) {
+    // Actualizar formulario
+    if (config.battery && config.battery.capacity !== undefined) {
+      const capacityEl = document.getElementById('batteryCapacity');
+      if (capacityEl) capacityEl.value = config.battery.capacity;
+    }
+    if (config.powerLimit) {
+      const powerLimitEl = document.getElementById('powerLimit');
+      if (powerLimitEl) powerLimitEl.value = config.powerLimit.maxInput || 0;
+    }
+    
+    // Actualizar estado del sistema
+    const status = solarService.getSystemStatus();
+    logger.debug('Config', 'Estado del sistema actualizado', status);
+  }
+
+  async loadConfiguration() {
+    try {
+      const config = await solarService.loadSystemConfig();
+      if (config) {
+        this.updateConfigurationUI(config);
+        logger.debug('Config', 'Configuración cargada', config);
+      }
+    } catch (error) {
+      logger.error('Config', 'Error al cargar configuración', error);
+    }
+  }
+
+  switchTab(tabName) {
+    // Actualizar pestañas
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.remove('active');
+    });
+    document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+    
+    // Actualizar paneles
+    document.querySelectorAll('.tab-panel').forEach(panel => {
+      panel.classList.remove('active');
+    });
+    document.getElementById(`${tabName}-panel`).classList.add('active');
+  }
+
+  checkConnection() {
+    const isConnected = PLADEN.checkInternetConnection();
+    weatherService.updateConnectionStatus(isConnected);
+    
+    if (!isConnected) {
+      PLADEN.showAlert('Sin conexión a internet', 'warning');
+    }
+  }
+
+  handleOnline() {
+    this.checkConnection();
+    if (this.isRunning) {
+      PLADEN.showAlert('Conexión restaurada', 'info');
+    }
+  }
+
+  handleOffline() {
+    PLADEN.showAlert('Conexión perdida', 'warning');
+  }
+
+  async checkApiKeys() {
+    try {
+      // Intentar obtener datos con Open-Meteo (no requiere API key)
+      await weatherService.getWeatherData();
+      // Si funciona, no necesitamos API key
+    } catch (error) {
+      // Si falla, verificar si necesitamos API key de WeatherAPI
+      const weatherApiKey = await PLADEN.getApiKey('weatherapi');
+      if (!weatherApiKey) {
+        const modal = document.getElementById('apiKeyModal');
+        modal.classList.add('active');
+      }
+    }
+  }
+
+  async cleanOldData() {
+    try {
+      await dbManager.cleanOldData();
+      logger.info('App', 'Datos antiguos limpiados');
+    } catch (error) {
+      logger.error('App', 'Error al limpiar datos antiguos', error);
+    }
+  }
+
+  // Obtener recomendaciones de uso
+  getRecommendations() {
+    const recommendations = [];
+    
+    // Obtener estado del sistema
+    const status = solarService.getSystemStatus();
+    
+    // Recomendaciones basadas en carga de batería
+    if (status.battery.percentage < 20) {
+      recommendations.push({
+        type: 'warning',
+        message: 'Batería baja. Considerar reducir consumo.'
+      });
+    }
+    
+    if (status.battery.percentage > 90) {
+      recommendations.push({
+        type: 'success',
+        message: 'Batería casi llena. Buen momento para usar energía.'
+      });
+    }
+    
+    // Obtener recomendaciones meteorológicas
+    const weatherRecommendations = solarService.getUsageRecommendations(weatherService.currentLocation);
+    recommendations.push(...weatherRecommendations);
+    
+    return recommendations;
+  }
+
+  // Mostrar recomendaciones
+  showRecommendations() {
+    const recommendations = this.getRecommendations();
+    
+    if (recommendations.length > 0) {
+      const container = document.createElement('div');
+      container.className = 'recommendations';
+      
+      recommendations.forEach(rec => {
+        const alert = document.createElement('div');
+        alert.className = `alert alert-${rec.type} fade-in`;
+        alert.innerHTML = `
+          <span class="alert-icon">${rec.type === 'warning' ? '⚠️' : '✅'}</span>
+          <span class="alert-message">${rec.message}</span>
+        `;
+        container.appendChild(alert);
+      });
+      
+      document.querySelector('.config-panel').after(container);
+    }
+  }
+}
+
+// Inicializar aplicación cuando el DOM esté listo
+document.addEventListener('DOMContentLoaded', () => {
+  window.app = new PLADENApp();
+  
+  // Marcar que la aplicación se ha abierto al menos una vez
+  localStorage.setItem('pladenAppOpened', 'true');
+});
+
+// Registrar errores globales no controlados
+window.addEventListener('error', (event) => {
+  if (window.logger) {
+    logger.error('Global', event.message || 'Error no controlado', {
+      source: event.filename,
+      line: event.lineno,
+      column: event.colno,
+      error: event.error
+    });
+  }
+});
+
+window.addEventListener('unhandledrejection', (event) => {
+  if (window.logger) {
+    logger.error('Global', 'Promesa rechazada sin manejar', event.reason);
+  }
+});
+
+// Registrar errores globales no controlados
+window.addEventListener('error', (event) => {
+  if (window.logger) {
+    logger.error('Global', event.message || 'Error no controlado', {
+      source: event.filename,
+      line: event.lineno,
+      column: event.colno,
+      error: event.error
+    });
+  }
+});
+
+window.addEventListener('unhandledrejection', (event) => {
+  if (window.logger) {
+    logger.error('Global', 'Promesa rechazada sin manejar', event.reason);
+  }
+});
+
+// Registrar service worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .then(registration => {
+        logger.info('ServiceWorker', 'Service Worker registrado', { scope: registration.scope });
+      })
+      .catch(error => {
+        logger.error('ServiceWorker', 'Error al registrar Service Worker', error);
+      });
+  });
+}
+
+// Exportar aplicación para uso global
+window.PLADENApp = PLADENApp;

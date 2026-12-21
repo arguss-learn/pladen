@@ -1,0 +1,1062 @@
+// Servicio de simulación solar y batería para PLADEN
+
+class SolarService {
+  constructor() {
+    this.systemConfig = {
+      panel: {
+        power: 300, // Watts
+        area: 2, // m²
+        efficiency: 0.2
+      },
+      battery: {
+        capacity: 5, // kWh
+        currentCharge: 0, // kWh
+        maxChargeRate: 3, // kW
+        maxDischargeRate: 2 // kW
+      },
+      powerLimit: {
+        enabled: false,
+        maxInput: 0 // Watts (0 = sin límite)
+      }
+    };
+    
+    this.chart = null;
+    this.chartData = [];
+    this.isRunning = false;
+    this.batteryLevel = 0; // Porcentaje de carga actual
+    this.expectedProduction = 0; // Producción esperada del día
+    this.actualProduction = 0; // Producción real acumulada
+    
+    // Optimización de rendimiento
+    this.lastUpdateTime = 0;
+    this.updateThrottle = 1000; // 1 segundo entre actualizaciones
+    this.weatherDataCache = null;
+    this.isUpdating = false;
+    this.lastWeatherData = null;
+    
+    // Registro de vistas del gráfico. Para añadir otra gráfica:
+    // registerChartView('id', { title, yTitle, legend, type, datasets: () => [...] })
+    this.currentChartView = 'accumulated';
+    this.chartViews = {
+      accumulated: {
+        title: 'Energía solar acumulada',
+        yTitle: 'Energía acumulada (kWh)',
+        legend: ['kWh Recibidos', 'kWh Pronosticados'],
+        type: 'line',
+        datasets: () => this.buildAccumulatedDatasets()
+      },
+      interval: {
+        title: 'Energía recibida por intervalo (15 min)',
+        yTitle: 'Energía por intervalo (kWh)',
+        legend: ['kWh Recibidos (15 min)', 'kWh Pronosticados (15 min)'],
+        type: 'bar',
+        datasets: () => this.buildIntervalDatasets()
+      }
+    };
+    
+    // Recordar la última vista elegida tras recargar
+    try {
+      const savedView = localStorage.getItem('pladen_chart_view');
+      if (savedView && this.chartViews[savedView]) {
+        this.currentChartView = savedView;
+      }
+    } catch (error) {
+      // Ignorar si localStorage no está disponible
+    }
+    
+    // Usar componentes comunes desde panels.js
+    this.commonPanels = SolarComponents.getAvailablePanels();
+    this.commonBatteries = SolarComponents.getAvailableBatteries();
+    this.commonInverters = SolarComponents.getAvailableInverters();
+    
+    // La inicialización se realiza desde PLADENApp después de dbManager.init
+  }
+
+  async init() {
+    try {
+      // Cargar configuración guardada
+      const savedConfig = await dbManager.getSystemConfig();
+      if (savedConfig) {
+        this.systemConfig = savedConfig;
+      }
+      
+      // Inicializar gráfico
+      this.initChart();
+      
+      logger.info('SolarService', 'Servicio solar inicializado');
+    } catch (error) {
+      logger.error('SolarService', 'Error al inicializar servicio solar', error);
+      PLADEN.showAlert('Error al inicializar servicio solar', 'error');
+    }
+  }
+
+  // Etiqueta de hora para un índice de 15 minutos (0..95)
+  quarterLabel(index) {
+    const hours = Math.floor(index / 4);
+    const minutes = String((index % 4) * 15).padStart(2, '0');
+    return `${hours}:${minutes}`;
+  }
+
+  // Registrar nueva vista de gráfico (extensible)
+  registerChartView(id, config) {
+    if (!id || !config) return;
+    this.chartViews[id] = config;
+  }
+
+  // Cambiar entre vistas de gráfico
+  setChartView(viewId) {
+    if (!this.chartViews[viewId] || this.currentChartView === viewId) return;
+    
+    this.currentChartView = viewId;
+    this.initChart(viewId);
+    
+    try {
+      localStorage.setItem('pladen_chart_view', viewId);
+    } catch (error) {
+      // Ignorar si localStorage no está disponible
+    }
+    
+    if (this.lastWeatherData) {
+      this.weatherDataCache = null;
+      this.updateMainChart(this.lastWeatherData);
+    }
+    
+    logger.info('SolarService', 'Vista de gráfico cambiada', { view: viewId });
+  }
+
+  // Actualizar botones y título del selector de gráfico
+  updateChartSwitchUI() {
+    const view = this.chartViews[this.currentChartView] || this.chartViews.accumulated;
+    const title = document.getElementById('chartTitle');
+    if (title) title.textContent = view.title;
+    
+    document.querySelectorAll('.chart-view-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.view === this.currentChartView);
+    });
+  }
+
+  // Datasets para vista acumulada
+  buildAccumulatedDatasets() {
+    const receivedData = this.chartData.map(d => d.isCurrent ? d.energy : null);
+    const forecastData = this.chartData.map(d => d.energy);
+    
+    return [
+      {
+        label: this.chartViews.accumulated.legend[0],
+        data: receivedData,
+        borderColor: '#34a853',
+        backgroundColor: 'rgba(52, 168, 83, 0.1)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0,
+        pointHoverRadius: 6,
+        pointHoverBackgroundColor: '#34a853',
+        pointHoverBorderColor: '#fff',
+        pointHoverBorderWidth: 2,
+        spanGaps: false,
+        segment: {
+          borderColor: ctx => ctx.p0.parsed.y > 0 ? '#34a853' : 'transparent',
+          backgroundColor: ctx => ctx.p0.parsed.y > 0 ? '#34a853' : 'transparent'
+        }
+      },
+      {
+        label: this.chartViews.accumulated.legend[1],
+        data: forecastData,
+        borderColor: '#1a73e8',
+        backgroundColor: 'rgba(26, 115, 232, 0.1)',
+        borderDash: [5, 5],
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0,
+        pointHoverRadius: 6,
+        pointHoverBackgroundColor: '#1a73e8',
+        pointHoverBorderColor: '#fff',
+        pointHoverBorderWidth: 2,
+        segment: {
+          borderColor: ctx => ctx.p0.parsed.y > 0 ? '#1a73e8' : 'transparent',
+          backgroundColor: ctx => ctx.p0.parsed.y > 0 ? '#1a73e8' : 'transparent'
+        }
+      }
+    ];
+  }
+
+  // Datasets para vista de energía por intervalo de 15 minutos
+  buildIntervalDatasets() {
+    const receivedData = this.chartData.map(d => d.isCurrent ? d.intervalEnergy : null);
+    const forecastData = this.chartData.map(d => d.isCurrent ? null : d.intervalEnergy);
+    
+    return [
+      {
+        label: this.chartViews.interval.legend[0],
+        data: receivedData,
+        backgroundColor: 'rgba(52, 168, 83, 0.85)',
+        borderColor: '#34a853',
+        borderWidth: 0,
+        borderRadius: 2
+      },
+      {
+        label: this.chartViews.interval.legend[1],
+        data: forecastData,
+        backgroundColor: 'rgba(26, 115, 232, 0.55)',
+        borderColor: '#1a73e8',
+        borderWidth: 0,
+        borderRadius: 2
+      }
+    ];
+  }
+
+  // Inicializar gráfico principal
+  initChart(viewId = this.currentChartView) {
+    if (!this.chartViews[viewId]) viewId = 'accumulated';
+    this.currentChartView = viewId;
+    const view = this.chartViews[viewId];
+    
+    const canvas = document.getElementById('mainChart');
+    const ctx = canvas.getContext('2d');
+    
+    // Destruir gráfico anterior si existe
+    if (this.chart) {
+      this.chart.destroy();
+      this.chart = null;
+    }
+    if (this._hoverHandler) {
+      canvas.removeEventListener('mousemove', this._hoverHandler);
+    }
+    
+    // Crear datos iniciales con intervalos de 15 minutos (96 puntos)
+    if (!this.chartData || this.chartData.length !== 96) {
+      this.chartData = Array.from({ length: 96 }, (_, i) => ({
+        hour: i / 4,
+        energy: 0,
+        intervalEnergy: 0,
+        production: 0,
+        isCurrent: false
+      }));
+    }
+    
+    const labels = Array.from({ length: 96 }, (_, i) => this.quarterLabel(i));
+    
+    // Crear gráfico
+    this.chart = new Chart(ctx, {
+      type: view.type,
+      data: {
+        labels,
+        datasets: view.datasets()
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: 'index',
+          intersect: false
+        },
+        plugins: {
+          legend: {
+            display: false // Usaremos leyenda personalizada
+          },
+          tooltip: {
+            mode: 'index',
+            intersect: false,
+            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+            titleColor: '#fff',
+            bodyColor: '#fff',
+            borderColor: '#ddd',
+            borderWidth: 1,
+            cornerRadius: 8,
+            displayColors: true,
+            callbacks: {
+              title: function(context) {
+                return `Hora: ${context[0].label}`;
+              },
+              label: function(context) {
+                const label = context.dataset.label || '';
+                const raw = context.parsed.y;
+                if (raw === null || raw === undefined) return null;
+                return `${label}: ${raw.toFixed(3)} kWh`;
+              },
+              afterLabel: function(context) {
+                const hourData = this.chartData[context.dataIndex];
+                if (!hourData) return '';
+                const source = context.datasetIndex === 0 ? 'Datos reales' : 'Pronóstico';
+                return `Tipo: ${source}`;
+              }.bind(this)
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            title: {
+              display: true,
+              text: view.yTitle,
+              font: {
+                size: 14,
+                weight: 'bold'
+              }
+            },
+            ticks: {
+              callback: function(value) {
+                return Number(value).toFixed(2);
+              },
+              font: {
+                size: 12
+              }
+            },
+            grid: {
+              color: 'rgba(0, 0, 0, 0.05)'
+            }
+          },
+          x: {
+            title: {
+              display: true,
+              text: 'Hora del día',
+              font: {
+                size: 14,
+                weight: 'bold'
+              }
+            },
+            ticks: {
+              autoSkip: true,
+              maxTicksLimit: 24,
+              maxRotation: 45,
+              minRotation: 45,
+              font: {
+                size: 12
+              }
+            },
+            grid: {
+              color: 'rgba(0, 0, 0, 0.05)'
+            }
+          }
+        },
+        animation: {
+          duration: 500,
+          easing: 'easeInOutQuart'
+        }
+      }
+    });
+    
+    // Crear marcador horario actual
+    this.createTimeMarker();
+    
+    // Crear leyenda personalizada
+    this.createLegend(viewId);
+    
+    // Añadir evento de hover para puntos
+    this._hoverHandler = this.handleChartHover.bind(this);
+    canvas.addEventListener('mousemove', this._hoverHandler);
+    
+    this.updateChartSwitchUI();
+  }
+  
+  // Crear marcador horario actual
+  createTimeMarker() {
+    const chartContainer = document.getElementById('mainChart');
+    
+    // Eliminar marcador existente
+    const existingMarker = chartContainer.querySelector('.time-marker');
+    if (existingMarker) {
+      existingMarker.remove();
+    }
+    
+    // Crear nuevo marcador
+    const marker = document.createElement('div');
+    marker.className = 'time-marker';
+    
+    // Etiqueta con hora actual
+    const label = document.createElement('div');
+    label.className = 'time-marker-label';
+    label.textContent = new Date().toLocaleTimeString('es-ES', { 
+      hour: '2-digit', 
+      minute: '2-digit' 
+    });
+    marker.appendChild(label);
+    
+    chartContainer.appendChild(marker);
+    
+    // Actualizar posición del marcador
+    this.updateTimeMarker();
+  }
+  
+  // Actualizar posición del marcador horario
+  updateTimeMarker() {
+    const marker = document.querySelector('.time-marker');
+    if (!marker) return;
+    
+    const now = new Date();
+    const currentHour = now.getHours() + now.getMinutes() / 60;
+    const chartWidth = document.getElementById('mainChart').clientWidth;
+    const position = (currentHour / 24) * chartWidth;
+    
+    marker.style.left = `${position}px`;
+    
+    // Actualizar etiqueta
+    const label = marker.querySelector('.time-marker-label');
+    if (label) {
+      label.textContent = now.toLocaleTimeString('es-ES', { 
+        hour: '2-digit', 
+        minute: '2-digit' 
+      });
+    }
+  }
+  
+  // Crear leyenda personalizada
+  createLegend(viewId = this.currentChartView) {
+    const chartContainer = document.querySelector('.chart-container');
+    const view = this.chartViews[viewId] || this.chartViews.accumulated;
+    const legendLabels = view.legend || ['kWh Recibidos', 'kWh Pronosticados'];
+    
+    // Eliminar leyenda existente
+    const existingLegend = chartContainer.querySelector('.chart-legend');
+    if (existingLegend) {
+      existingLegend.remove();
+    }
+    
+    // Crear nueva leyenda
+    const legend = document.createElement('div');
+    legend.className = 'chart-legend';
+    
+    // Leyenda kWh recibidos
+    const receivedItem = document.createElement('div');
+    receivedItem.className = 'legend-item';
+    
+    const receivedColor = document.createElement('div');
+    receivedColor.className = 'legend-color received';
+    
+    const receivedLabel = document.createElement('span');
+    receivedLabel.textContent = legendLabels[0];
+    
+    receivedItem.appendChild(receivedColor);
+    receivedItem.appendChild(receivedLabel);
+    
+    // Leyenda kWh pronosticados
+    const forecastItem = document.createElement('div');
+    forecastItem.className = 'legend-item';
+    
+    const forecastColor = document.createElement('div');
+    forecastColor.className = 'legend-color forecast';
+    
+    const forecastLabel = document.createElement('span');
+    forecastLabel.textContent = legendLabels[1];
+    
+    forecastItem.appendChild(forecastColor);
+    forecastItem.appendChild(forecastLabel);
+    
+    // Leyenda hora actual
+    const currentItem = document.createElement('div');
+    currentItem.className = 'legend-item';
+    
+    const currentColor = document.createElement('div');
+    currentColor.className = 'legend-color current';
+    currentColor.style.backgroundColor = '#ea4335';
+    
+    const currentLabel = document.createElement('span');
+    currentLabel.textContent = 'Hora Actual';
+    
+    currentItem.appendChild(currentColor);
+    currentItem.appendChild(currentLabel);
+    
+    legend.appendChild(receivedItem);
+    legend.appendChild(forecastItem);
+    legend.appendChild(currentItem);
+    
+    chartContainer.appendChild(legend);
+  }
+
+  // Manejar hover en el gráfico
+  handleChartHover(event) {
+    const points = this.chart.getElementsAtEventForMode(event, 'nearest', { intersect: true }, true);
+    
+    if (points.length) {
+      const firstPoint = points[0];
+      const value = this.chart.data.datasets[firstPoint.datasetIndex].data[firstPoint.index];
+      const label = this.chart.data.labels[firstPoint.index];
+      
+      // Actualizar cursor
+      event.target.style.cursor = 'pointer';
+    } else {
+      event.target.style.cursor = 'default';
+    }
+  }
+
+  // Calcular producción solar
+  calculateProduction(irradiance, panel) {
+    // Producción = Irradiancia × Área × Eficiencia
+    const production = (irradiance * panel.area * panel.efficiency) / 1000; // kW
+    return Math.max(0, production);
+  }
+
+  // Calcular carga de batería con límite de potencia
+  calculateBatteryCharge(production, battery, powerLimit) {
+    // Convertir producción a kW
+    const productionKW = production;
+    
+    // Aplicar límite de potencia si está habilitado
+    let limitedProduction = productionKW;
+    if (powerLimit.enabled && powerLimit.maxInput > 0) {
+      limitedProduction = Math.min(productionKW, powerLimit.maxInput / 1000);
+    }
+    
+    // Limitar por tasa de carga máxima de la batería
+    const maxCharge = battery.maxChargeRate;
+    const actualCharge = Math.min(limitedProduction, maxCharge);
+    
+    // Calcular nueva carga
+    const newCharge = Math.min(
+      battery.capacity,
+      battery.currentCharge + actualCharge
+    );
+    
+    return {
+      charge: newCharge,
+      chargeRate: actualCharge,
+      isFull: newCharge >= battery.capacity,
+      productionLimited: productionKW !== limitedProduction
+    };
+  }
+
+  // Simular carga de batería para el día
+  simulateBatteryDay(weatherData) {
+    const simulation = {
+      startCharge: this.systemConfig.battery.currentCharge,
+      endCharge: this.systemConfig.battery.currentCharge,
+      totalProduction: 0,
+      totalLimitedProduction: 0,
+      maxCharge: 0,
+      chargeTimes: [],
+      powerLimitActive: false
+    };
+    
+    // Establecer producción esperada inicial
+    this.setExpectedProduction(0);
+    
+    const now = new Date();
+    const currentTime = now.getHours() + now.getMinutes() / 60;
+    const quarterHourly = weatherData.today && Array.isArray(weatherData.today.quarterHourly)
+      ? weatherData.today.quarterHourly
+      : null;
+    const useQuarter = quarterHourly && quarterHourly.length >= 96;
+    const hourly = weatherData.today && Array.isArray(weatherData.today.hourly)
+      ? weatherData.today.hourly
+      : [];
+    
+    // Simular cada intervalo de 15 minutos (96 intervalos)
+    for (let i = 0; i < 96; i++) {
+      const hour = i / 4; // Hora decimal
+      let irradiance = 0;
+      
+      if (useQuarter) {
+        irradiance = Number(quarterHourly[i].irradiance) || 0;
+      } else {
+        const hourData = hourly.find(h => Math.floor(h.hour) === Math.floor(hour));
+        irradiance = hourData ? (Number(hourData.irradiance) || 0) : 0;
+      }
+      
+      // Calcular producción para este intervalo de 15 minutos (0.25 h)
+      const production = this.calculateProduction(
+        irradiance,
+        this.systemConfig.panel
+      ) * 0.25;
+      
+      // Actualizar producción esperada
+      this.setExpectedProduction(this.expectedProduction + production);
+      
+      // Calcular carga con límite de potencia
+      const batteryResult = this.calculateBatteryCharge(
+        production,
+        this.systemConfig.battery,
+        this.systemConfig.powerLimit
+      );
+      
+      // Actualizar datos de simulación
+      simulation.totalProduction += production;
+      if (batteryResult.productionLimited) {
+        simulation.totalLimitedProduction += production - (batteryResult.chargeRate * 0.25);
+        simulation.powerLimitActive = true;
+      }
+      simulation.maxCharge = Math.max(simulation.maxCharge, batteryResult.charge);
+      
+      // Acumulado siempre creciente; intervalo guarda la energía de esos 15 min
+      const previousEnergy = i > 0 ? (this.chartData[i - 1]?.energy || 0) : 0;
+      const currentEnergy = previousEnergy + production;
+      
+      this.chartData[i] = {
+        hour,
+        energy: currentEnergy,
+        intervalEnergy: production,
+        production,
+        isCurrent: hour <= currentTime
+      };
+      
+      // Registrar horas de carga
+      if (production > 0) {
+        simulation.chargeTimes.push({
+          hour: Math.floor(hour),
+          production,
+          chargeRate: batteryResult.chargeRate,
+          isLimited: batteryResult.productionLimited
+        });
+      }
+    }
+    
+    simulation.endCharge = Math.min(
+      this.systemConfig.battery.capacity,
+      this.systemConfig.battery.currentCharge + simulation.totalProduction
+    );
+    
+    return simulation;
+  }
+
+  // Función throttled para optimizar actualizaciones
+  throttleUpdate(func, limit) {
+    return (...args) => {
+      const now = Date.now();
+      if (now - this.lastUpdateTime >= limit) {
+        this.lastUpdateTime = now;
+        return func.apply(this, args);
+      }
+    };
+  }
+
+  // Actualizar gráfico principal (optimizado)
+  updateMainChart(weatherData) {
+    if (!this.chart || this.isUpdating) return;
+    
+    this.isUpdating = true;
+    
+    try {
+      // Usar caché si los datos no han cambiado
+      if (this.weatherDataCache === weatherData) {
+        this.isUpdating = false;
+        return;
+      }
+      
+      this.weatherDataCache = weatherData;
+      this.lastWeatherData = weatherData;
+      
+      // Simular día completo (96 intervalos de 15 minutos)
+      const simulation = this.simulateBatteryDay(weatherData);
+      
+      // Obtener datasets según la vista activa
+      const view = this.chartViews[this.currentChartView] || this.chartViews.accumulated;
+      this.chart.data.datasets = view.datasets();
+      
+      // Actualizar gráfico con animación suave
+      this.chart.update('active');
+      
+      // Actualizar posición del marcador
+      this.updateTimeMarker();
+      
+      // Actualizar métricas
+      this.updateEnergyMetrics(simulation);
+      
+      return simulation;
+    } finally {
+      this.isUpdating = false;
+    }
+  }
+
+  // Crear versión throttled de updateMainChart
+  throttledUpdateMainChart = this.throttleUpdate(this.updateMainChart, 1000);
+
+  // Actualizar producción real basado en hora actual
+  updateRealProduction(weatherData) {
+    const now = new Date();
+    const currentTime = now.getHours() + now.getMinutes() / 60;
+    const today = weatherData && weatherData.today;
+    if (!today) return;
+    
+    let accumulatedProduction = 0;
+    const panel = this.systemConfig.panel;
+    
+    if (Array.isArray(today.quarterHourly) && today.quarterHourly.length >= 96) {
+      // Usar intervalos reales de 15 minutos
+      today.quarterHourly.forEach((item, index) => {
+        const hour = index / 4;
+        if (hour <= currentTime) {
+          accumulatedProduction += this.calculateProduction(item.irradiance, panel) * 0.25;
+        }
+      });
+    } else if (Array.isArray(today.hourly)) {
+      today.hourly.forEach(item => {
+        const hour = Math.floor(item.hour);
+        if (hour < currentTime) {
+          const fraction = Math.min(1, currentTime - hour);
+          accumulatedProduction += this.calculateProduction(item.irradiance, panel) * fraction;
+        }
+      });
+    }
+    
+    this.updateActualProduction(accumulatedProduction);
+  }
+
+  // Actualizar métricas de energía
+  updateEnergyMetrics(simulation) {
+    // Energía recibida hasta ahora (intervalos ya transcurridos)
+    const energyReceived = this.chartData
+      .filter(d => d.isCurrent)
+      .reduce((sum, d) => sum + (d.intervalEnergy || 0), 0);
+    
+    // Energía estimada para el resto del día
+    const energyEstimated = this.chartData
+      .filter(d => !d.isCurrent)
+      .reduce((sum, d) => sum + (d.intervalEnergy || 0), 0);
+    
+    // Actualizar UI
+    document.getElementById('energyReceived').textContent = `${energyReceived.toFixed(2)} kWh`;
+    document.getElementById('energyEstimated').textContent = `${energyEstimated.toFixed(2)} kWh`;
+    document.getElementById('totalEnergy').textContent = `${(energyReceived + energyEstimated).toFixed(2)} kWh`;
+    
+    // Actualizar estado de batería
+    this.updateBatteryStatus();
+  }
+
+  // Guardar configuración del sistema
+  async saveSystemConfig(config) {
+    this.systemConfig = config;
+    
+    try {
+      await dbManager.saveSystemConfig(config);
+      logger.info('SolarService', 'Configuración guardada exitosamente');
+      PLADEN.showAlert('Configuración guardada exitosamente', 'info');
+    } catch (error) {
+      logger.error('SolarService', 'Error al guardar configuración', error);
+      PLADEN.showAlert('Error al guardar configuración', 'error');
+    }
+  }
+
+  // Cargar configuración guardada
+  async loadSystemConfig() {
+    try {
+      const config = await dbManager.getSystemConfig();
+      if (config) {
+        this.systemConfig = config;
+        logger.debug('SolarService', 'Configuración cargada', {
+          panel: config.panel?.id || 'default',
+          battery: config.battery?.id || 'default',
+          powerLimit: config.powerLimit
+        });
+        return config;
+      } else {
+        logger.info('SolarService', 'No hay configuración guardada, usando valores por defecto');
+        return null;
+      }
+    } catch (error) {
+      logger.error('SolarService', 'Error al cargar configuración', error);
+      return null;
+    }
+  }
+
+  // Obtener paneles disponibles
+  getAvailablePanels() {
+    return SolarComponents.getAvailablePanels();
+  }
+
+  // Obtener baterías disponibles
+  getAvailableBatteries() {
+    return SolarComponents.getAvailableBatteries();
+  }
+
+  // Obtener inversores disponibles
+  getAvailableInverters() {
+    return SolarComponents.getAvailableInverters();
+  }
+
+  // Agregar panel personalizado
+  addCustomPanel(panel) {
+    return SolarComponents.addCustomPanel(panel);
+  }
+
+  // Agregar batería personalizada
+  addCustomBattery(battery) {
+    return SolarComponents.addCustomBattery(battery);
+  }
+
+  // Agregar inversor personalizado
+  addCustomInverter(inverter) {
+    return SolarComponents.addCustomInverter(inverter);
+  }
+
+  // Calcular autonomía de batería
+  calculateBatteryAutonomy(consumption, battery) {
+    // Autonomía = Capacidad / Consumo
+    const autonomy = battery.capacity / consumption;
+    const hours = Math.floor(autonomy);
+    const minutes = Math.floor((autonomy - hours) * 60);
+    
+    return {
+      hours,
+      minutes,
+      total: autonomy
+    };
+  }
+
+  // Calcular tiempo de carga completo
+  calculateFullChargeTime(battery, production) {
+    // Tiempo = (Capacidad - Carga actual) / Tasa de carga
+    const remainingCapacity = battery.capacity - battery.currentCharge;
+    const chargeRate = production * this.systemConfig.inverter.efficiency;
+    
+    if (chargeRate <= 0) return null;
+    
+    const hours = remainingCapacity / chargeRate;
+    const fullHours = Math.floor(hours);
+    const fullMinutes = Math.floor((hours - fullHours) * 60);
+    
+    return {
+      hours: fullHours,
+      minutes: fullMinutes,
+      total: hours
+    };
+  }
+
+  // Obtener estado actual del sistema
+  getSystemStatus() {
+    const battery = this.systemConfig.battery;
+    const chargePercentage = (battery.currentCharge / battery.capacity) * 100;
+    
+    return {
+      battery: {
+        charge: battery.currentCharge,
+        capacity: battery.capacity,
+        percentage: chargePercentage,
+        status: chargePercentage > 80 ? 'Alta' : 
+                chargePercentage > 50 ? 'Media' : 'Baja'
+      },
+      panel: this.systemConfig.panel,
+      inverter: this.systemConfig.inverter
+    };
+  }
+
+  // Simular escenario de consumo
+  simulateConsumptionScenario(consumptionProfile) {
+    const simulation = {
+      battery: { ...this.systemConfig.battery },
+      energyBalance: [],
+      criticalMoments: []
+    };
+    
+    for (let hour = 0; hour < 24; hour++) {
+      const consumption = consumptionProfile[hour] || 0;
+      const production = this.chartData[hour]?.production || 0;
+      
+      // Calcular balance de energía
+      const balance = production - consumption;
+      
+      // Actualizar carga de batería
+      if (balance > 0) {
+        // Cargar batería
+        const chargeRate = Math.min(balance, this.systemConfig.battery.maxChargeRate);
+        const effectiveCharge = chargeRate * this.systemConfig.inverter.efficiency;
+        simulation.battery.currentCharge = Math.min(
+          simulation.battery.capacity,
+          simulation.battery.currentCharge + effectiveCharge
+        );
+      } else {
+        // Descargar batería
+        const dischargeRate = Math.min(Math.abs(balance), this.systemConfig.battery.maxDischargeRate);
+        simulation.battery.currentCharge = Math.max(
+          0,
+          simulation.battery.currentCharge - dischargeRate
+        );
+      }
+      
+      // Guardar datos
+      simulation.energyBalance.push({
+        hour,
+        production,
+        consumption,
+        balance,
+        batteryCharge: simulation.battery.currentCharge
+      });
+      
+      // Detectar momentos críticos
+      if (simulation.battery.currentCharge <= 0.1) {
+        simulation.criticalMoments.push({
+          hour,
+          issue: 'Batería casi vacía'
+        });
+      }
+    }
+    
+    return simulation;
+  }
+
+  // Establecer nivel de batería
+  setBatteryLevel(percentage) {
+    this.batteryLevel = Math.max(0, Math.min(100, percentage));
+    this.systemConfig.battery.currentCharge = (this.batteryLevel / 100) * this.systemConfig.battery.capacity;
+    logger.debug('SolarService', 'Nivel de batería actualizado', {
+      percentage: this.batteryLevel,
+      currentCharge: this.systemConfig.battery.currentCharge
+    });
+    this.updateBatteryStatus();
+    this.updateComparison();
+    
+    // Guardar estado en localStorage
+    this.saveBatteryState();
+  }
+
+  // Guardar estado de batería
+  saveBatteryState() {
+    try {
+      const batteryState = {
+        level: this.batteryLevel,
+        timestamp: new Date().toISOString(),
+        config: this.systemConfig
+      };
+      localStorage.setItem('pladen_battery_state', JSON.stringify(batteryState));
+    } catch (error) {
+      logger.error('SolarService', 'Error al guardar estado de batería', error);
+    }
+  }
+
+  // Cargar estado de batería
+  async loadBatteryState() {
+    try {
+      const savedState = localStorage.getItem('pladen_battery_state');
+      if (savedState) {
+        const batteryState = JSON.parse(savedState);
+        
+        // Verificar si el estado no es muy antiguo (menos de 24 horas)
+        const now = new Date();
+        const savedTime = new Date(batteryState.timestamp);
+        const hoursDiff = (now - savedTime) / (1000 * 60 * 60);
+        
+        if (hoursDiff < 24) {
+          this.batteryLevel = batteryState.level;
+          this.systemConfig.battery.currentCharge = (this.batteryLevel / 100) * this.systemConfig.battery.capacity;
+          
+          // Actualizar UI
+          this.updateBatteryStatus();
+          
+          // Recalcular estimados
+          if (window.weatherService && window.weatherService.currentLocation) {
+            const weatherData = await window.weatherService.getWeatherData();
+            this.updateMainChart(weatherData);
+          }
+          
+          return true;
+        }
+      }
+      return false;
+    } catch (error) {
+      logger.error('SolarService', 'Error al cargar estado de batería', error);
+      return false;
+    }
+  }
+
+  // Actualizar estado de batería en la UI
+  updateBatteryStatus() {
+    const currentCapacity = (this.batteryLevel / 100) * this.systemConfig.battery.capacity;
+    document.getElementById('currentCapacity').textContent = `${currentCapacity.toFixed(2)} kWh`;
+    
+    // Calcular estimado final
+    const finalEstimate = currentCapacity + this.expectedProduction;
+    document.getElementById('finalEstimate').textContent = `${finalEstimate.toFixed(2)} kWh`;
+    
+    // Actualizar slider e input
+    document.getElementById('batteryLevel').value = this.batteryLevel;
+    document.getElementById('batteryLevelInput').value = this.batteryLevel;
+  }
+
+  // Actualizar comparación producción
+  updateComparison() {
+    const difference = this.actualProduction - this.expectedProduction;
+    const differenceElement = document.getElementById('productionDifference');
+    const alertElement = document.getElementById('comparisonAlert');
+    
+    differenceElement.textContent = `${difference >= 0 ? '+' : ''}${difference.toFixed(2)} kWh`;
+    
+    // Clasificar diferencia
+    if (Math.abs(difference) < 0.5) {
+      // Diferencia pequeña (< 0.5 kWh)
+      differenceElement.className = 'comparison-value';
+      alertElement.style.display = 'none';
+    } else if (difference > 0) {
+      // Producción mayor de lo esperado
+      differenceElement.className = 'comparison-value positive';
+      alertElement.innerHTML = `
+        <span class="alert-icon">✅</span>
+        <span class="alert-message">Producción superior a lo esperado en ${difference.toFixed(2)} kWh</span>
+      `;
+      alertElement.style.display = 'flex';
+      alertElement.style.backgroundColor = '#e6f4ea';
+      alertElement.style.borderColor = '#34a853';
+      alertElement.style.color = '#34a853';
+    } else {
+      // Producción menor de lo esperado
+      differenceElement.className = 'comparison-value negative';
+      alertElement.innerHTML = `
+        <span class="alert-icon">⚠️</span>
+        <span class="alert-message">Producción inferior a lo esperado en ${Math.abs(difference).toFixed(2)} kWh</span>
+      `;
+      alertElement.style.display = 'flex';
+      alertElement.style.backgroundColor = '#fce8e6';
+      alertElement.style.borderColor = '#ea4335';
+      alertElement.style.color = '#ea4335';
+    }
+    
+    // Actualizar valores
+    document.getElementById('expectedProduction').textContent = `${this.expectedProduction.toFixed(2)} kWh`;
+    document.getElementById('actualProduction').textContent = `${this.actualProduction.toFixed(2)} kWh`;
+  }
+
+  // Actualizar producción actual
+  updateActualProduction(production) {
+    this.actualProduction = production;
+    this.updateComparison();
+  }
+
+  // Establecer producción esperada
+  setExpectedProduction(production) {
+    this.expectedProduction = production;
+    this.updateComparison();
+  }
+
+  // Obtener recomendaciones de uso
+  getUsageRecommendations(weatherData) {
+    const recommendations = [];
+    
+    // Analizar pronóstico
+    const todayForecast = weatherData.today;
+    const tomorrowForecast = weatherData.tomorrow;
+    
+    // Recomendación basada en producción esperada
+    if (todayForecast.totalEnergy < 2) {
+      recommendations.push({
+        type: 'warning',
+        message: 'Baja producción solar esperada hoy. Considerar reducir consumo.'
+      });
+    }
+    
+    // Recomendación basada en pronóstico de mañana
+    if (tomorrowForecast.totalEnergy > todayForecast.totalEnergy * 1.5) {
+      recommendations.push({
+        type: 'info',
+        message: 'Alta producción solar esperada mañana. Planificar tareas energéticas para mañana.'
+      });
+    }
+    
+    // Recomendación basada en horas pico
+    const peakHours = todayForecast.hourly
+      .filter(h => h.irradiance > 800)
+      .sort((a, b) => b.irradiance - a.irradiance)
+      .slice(0, 3);
+    
+    if (peakHours.length > 0) {
+      recommendations.push({
+        type: 'success',
+        message: `Horas de mayor producción: ${peakHours.map(h => `${h.hour}:00`).join(', ')}`
+      });
+    }
+    
+    return recommendations;
+  }
+}
+
+// Crear instancia global del servicio solar
+const solarService = new SolarService();
+
+// Exportar para uso global
+window.solarService = solarService;

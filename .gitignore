@@ -1,0 +1,41 @@
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Build
+dist/
+build/
+
+# Archivos de configuración
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Logs
+logs
+*.log
+
+# Dependencias de sistema
+.vscode/
+
+# Datos sensibles
+api_keys.json
+user_data/
+*.sqlite
+*.db
+
+# PWA (manifest.json y sw.js se versionan para poder desplegar)

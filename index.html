@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PLADEN - Planificador diario de energía solar</title>
+  <meta name="description" content="Planificador diario de energía solar para usuarios con sistemas solares">
+  
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#1a73e8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="assets/icons/icon-192x192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192x192.png">
+  
+  <!-- Manifest -->
+  <link rel="manifest" href="manifest.json">
+  
+  <!-- Estilos CSS -->
+  <link rel="stylesheet" href="css/styles.css">
+  
+  <!-- Leaflet (mapa) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+  <!-- Contenedor principal -->
+  <div id="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-content">
+        <h1 class="app-title">PLADEN</h1>
+        <div class="status-indicator">
+          <span id="connectionStatus" class="status-dot offline"></span>
+          <span id="statusText">Sin conexión</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Panel de control -->
+    <div class="control-panel">
+      <button id="toggleService" class="btn-toggle">
+        <span class="btn-icon">▶</span>
+        <span class="btn-text">Iniciar servicio</span>
+      </button>
+      <button id="locationBtn" class="btn-location">
+        <span class="btn-icon">📍</span>
+        <span class="btn-text">Ubicación</span>
+      </button>
+    </div>
+
+    <!-- Alertas -->
+    <div id="alertContainer" class="alerts"></div>
+
+    <!-- Panel de energía solar -->
+    <div class="energy-panel">
+      <div class="energy-metric">
+        <h3>Energía Recibida</h3>
+        <div class="value" id="energyReceived">0.0 kWh</div>
+        <div class="percentage">76% del día</div>
+      </div>
+      
+      <div class="energy-metric">
+        <h3>Energía Estimada</h3>
+        <div class="value" id="energyEstimated">0.0 kWh</div>
+        <div class="percentage">24% restante</div>
+      </div>
+      
+      <div class="total-energy">
+        <h3>Total Proyectado</h3>
+        <div class="value" id="totalEnergy">0.0 kWh</div>
+      </div>
+    </div>
+
+    <!-- Gráfico principal de energía -->
+    <div class="chart-container">
+      <div class="chart-header">
+        <h3 id="chartTitle">Energía solar acumulada</h3>
+        <div class="chart-view-switch" id="chartViewSwitch" role="tablist" aria-label="Vista del gráfico">
+          <button type="button" class="chart-view-btn active" data-view="accumulated">Acumulada</button>
+          <button type="button" class="chart-view-btn" data-view="interval">Por intervalo (15 min)</button>
+        </div>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="mainChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Panel de configuración -->
+    <div class="config-panel">
+      <h3>Configuración del sistema</h3>
+      <div class="config-form">
+        <div class="form-group">
+          <label>Panel solar</label>
+          <select id="panelType">
+            <option value="">Seleccionar panel</option>
+            <option value="panel-300w">Panel 300W</option>
+            <option value="panel-400w">Panel 400W</option>
+            <option value="panel-500w">Panel 500W</option>
+            <option value="panel-325w-trina">Panel Trina 325W</option>
+            <option value="panel-370w-jinko">Panel Jinko 370W</option>
+            <option value="panel-415w-longi">Panel Longi 415W</option>
+            <option value="custom-panel">Personalizado</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label>Batería</label>
+          <select id="batteryType">
+            <option value="">Seleccionar batería</option>
+            <option value="battery-5kwh">Batería 5kWh</option>
+            <option value="battery-10kwh">Batería 10kWh</option>
+            <option value="battery-3kwh">Batería 3kWh</option>
+            <option value="custom-battery">Personalizada</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label>Límite de potencia de entrada (W)</label>
+          <input type="number" id="powerLimit" placeholder="0 = sin límite" min="0" max="5000" step="100" value="0">
+          <small style="color: #666; font-size: 12px;">Ingrese 0 si no hay límite de potencia</small>
+        </div>
+        
+        <button id="saveConfig" class="btn-save">Guardar configuración</button>
+      </div>
+    </div>
+
+    <!-- Panel de control de batería -->
+    <div class="battery-control-panel">
+      <h3>Control de batería</h3>
+      <div class="battery-control-form">
+        <div class="form-group">
+          <label>Carga actual de batería (%)</label>
+          <div class="battery-input-group">
+            <input type="range" id="batteryLevel" min="0" max="100" value="0" step="1">
+            <input type="number" id="batteryLevelInput" min="0" max="100" value="0" step="1">
+            <span class="unit">%</span>
+          </div>
+          <small style="color: #666; font-size: 12px;">Ajuste el estado actual de la batería</small>
+        </div>
+        
+        <div class="battery-status">
+          <div class="status-item">
+            <span class="status-label">Capacidad actual:</span>
+            <span class="status-value" id="currentCapacity">0.0 kWh</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Energía estimada final:</span>
+            <span class="status-value" id="finalEstimate">0.0 kWh</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel de comparación -->
+    <div class="comparison-panel">
+      <h3>Comparación producción</h3>
+      <div class="comparison-content">
+        <div class="comparison-item">
+          <span class="comparison-label">Producción esperada:</span>
+          <span class="comparison-value" id="expectedProduction">0.0 kWh</span>
+        </div>
+        <div class="comparison-item">
+          <span class="comparison-label">Producción actual:</span>
+          <span class="comparison-value" id="actualProduction">0.0 kWh</span>
+        </div>
+        <div class="comparison-item">
+          <span class="comparison-label">Diferencia:</span>
+          <span class="comparison-value" id="productionDifference">0.0 kWh</span>
+        </div>
+        <div id="comparisonAlert" class="comparison-alert" style="display: none;">
+          <span class="alert-icon">⚠️</span>
+          <span class="alert-message"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel de pronóstico -->
+    <div class="forecast-panel">
+      <h3>Pronóstico extendido</h3>
+      <p class="last-update" id="lastUpdate">Última actualización: --</p>
+      <div class="forecast-tabs">
+        <button class="tab-btn active" data-tab="today">Hoy</button>
+        <button class="tab-btn" data-tab="tomorrow">Mañana</button>
+        <button class="tab-btn" data-tab="after">Pasado mañana</button>
+      </div>
+      <div class="forecast-content">
+        <div class="tab-panel active" id="today-panel">
+          <div class="forecast-summary">
+            <p><strong>Horas de sol:</strong> <span id="sunHours">0</span></p>
+            <p><strong>Producción máxima:</strong> <span id="maxProduction">0.0 kWh</span></p>
+            <p><strong>Producción estimada:</strong> <span id="totalProduction">0.0 kWh</span></p>
+          </div>
+        </div>
+        <div class="tab-panel" id="tomorrow-panel">
+          <div class="forecast-summary">
+            <p><strong>Horas de sol:</strong> <span id="tomorrowSunHours">0</span></p>
+            <p><strong>Producción máxima:</strong> <span id="tomorrowMaxProduction">0.0 kWh</span></p>
+            <p><strong>Producción estimada:</strong> <span id="tomorrowTotalProduction">0.0 kWh</span></p>
+          </div>
+        </div>
+        <div class="tab-panel" id="after-panel">
+          <div class="forecast-summary">
+            <p><strong>Horas de sol:</strong> <span id="afterSunHours">0</span></p>
+            <p><strong>Producción máxima:</strong> <span id="afterMaxProduction">0.0 kWh</span></p>
+            <p><strong>Producción estimada:</strong> <span id="afterTotalProduction">0.0 kWh</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de ubicación -->
+  <div id="locationModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Seleccionar ubicación</h3>
+        <button class="close-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="mapContainer" class="map-container">
+          <p>Cargando mapa...</p>
+        </div>
+        <div class="location-info">
+          <p><strong>Latitud:</strong> <span id="selectedLat">--</span></p>
+          <p><strong>Longitud:</strong> <span id="selectedLon">--</span></p>
+        </div>
+        <button id="confirmLocation" class="btn-confirm">Confirmar ubicación</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de API keys -->
+  <div id="apiKeyModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Configurar API Keys</h3>
+        <button class="close-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>WeatherAPI Key (opcional):</label>
+          <p style="font-size: 14px; color: #666; margin-bottom: 10px;">
+            Open-Meteo funciona sin API key. WeatherAPI ofrece datos más precisos.
+          </p>
+          <input type="text" id="weatherApiKey" placeholder="Ingresa tu API key de WeatherAPI">
+          <button onclick="saveApiKey('weatherapi')" class="btn-save">Guardar</button>
+        </div>
+        <div class="form-group">
+          <button onclick="closeApiKeyModal()" class="btn-cancel">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/logger.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/panels.js"></script>
+  <script src="js/weather.js"></script>
+  <script src="js/solar.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/logger-ui.js"></script>
+  
+  <!-- Registro del Service Worker -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then(registration => {
+            console.log('Service Worker registrado:', registration);
+          })
+          .catch(error => {
+            console.log('Error al registrar Service Worker:', error);
+          });
+      });
+    }
+  </script>
+</body>
+</html>
