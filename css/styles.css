@@ -195,6 +195,11 @@ body {
   margin-bottom: 4px;
 }
 
+/* Energía recibida usa el mismo verde que su serie en el gráfico */
+#energyReceived {
+  color: #34a853;
+}
+
 .energy-metric .percentage {
   font-size: 14px;
   color: var(--text-secondary);
