@@ -108,6 +108,9 @@
             <button type="button" class="chart-view-btn" data-view="interval">
               Por intervalo (15 min)
             </button>
+            <button type="button" class="chart-view-btn" data-view="pv">
+              Producción FV
+            </button>
           </div>
         </div>
         <div class="chart-canvas-wrap">
@@ -131,6 +134,118 @@
               <option value="panel-415w-longi">Panel Longi 415W</option>
               <option value="custom-panel">Personalizado</option>
             </select>
+          </div>
+
+          <div class="form-group">
+            <label for="panelQuantity">Cantidad de paneles</label>
+            <input
+              type="number"
+              id="panelQuantity"
+              min="1"
+              max="100"
+              step="1"
+              value="1"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Potencia instalada total</label>
+            <span id="installedPower" class="installed-power">300 Wp</span>
+          </div>
+
+          <div class="form-group pv-orientation">
+            <label>Orientación e inclinación de los paneles</label>
+            <div class="pv-compass-layout">
+              <div
+                class="compass"
+                id="pvCompass"
+                role="slider"
+                tabindex="0"
+                aria-label="Orientación de los paneles"
+                aria-valuemin="0"
+                aria-valuemax="359"
+                aria-valuenow="180"
+              >
+                <svg viewBox="0 0 200 200" aria-hidden="true">
+                  <circle cx="100" cy="100" r="90" class="compass-dial" />
+                  <circle cx="100" cy="100" r="76" class="compass-inner" />
+                  <g class="compass-ticks">
+                    <line x1="100" y1="12" x2="100" y2="24" />
+                    <line x1="100" y1="176" x2="100" y2="188" />
+                    <line x1="12" y1="100" x2="24" y2="100" />
+                    <line x1="176" y1="100" x2="188" y2="100" />
+                    <line x1="38" y1="38" x2="47" y2="47" />
+                    <line x1="162" y1="38" x2="153" y2="47" />
+                    <line x1="38" y1="162" x2="47" y2="153" />
+                    <line x1="162" y1="162" x2="153" y2="153" />
+                  </g>
+                  <text x="100" y="36" class="compass-cardinal">N</text>
+                  <text x="168" y="105" class="compass-cardinal">E</text>
+                  <text x="100" y="177" class="compass-cardinal">S</text>
+                  <text x="32" y="105" class="compass-cardinal">O</text>
+                  <g id="compassNeedle" class="compass-needle">
+                    <line x1="100" y1="100" x2="100" y2="30" />
+                    <polygon points="100,22 93,40 100,36 107,40" />
+                    <circle cx="100" cy="100" r="6" />
+                  </g>
+                </svg>
+              </div>
+              <div class="pv-angle-controls">
+                <div class="pv-angle-row">
+                  <label for="panelAzimuth">Orientación (°)</label>
+                  <div class="pv-angle-input">
+                    <input
+                      type="number"
+                      id="panelAzimuth"
+                      min="0"
+                      max="359"
+                      step="1"
+                      value="180"
+                    />
+                    <span id="azimuthCardinal">S (Sur)</span>
+                  </div>
+                </div>
+                <div class="pv-angle-row">
+                  <label for="panelTilt">Inclinación (°)</label>
+                  <div class="pv-angle-input">
+                    <input
+                      type="number"
+                      id="panelTilt"
+                      min="0"
+                      max="90"
+                      step="1"
+                      value="20"
+                    />
+                    <span id="tiltLabel">20° respecto a horizontal</span>
+                  </div>
+                </div>
+                <input
+                  type="range"
+                  id="panelTiltRange"
+                  min="0"
+                  max="90"
+                  step="1"
+                  value="20"
+                  aria-label="Inclinación en grados"
+                />
+                <small class="pv-hint">Arrastra la aguja o usa las flechas para orientar los paneles.</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="performanceFactor">Factor de rendimiento global</label>
+            <input
+              type="number"
+              id="performanceFactor"
+              min="0.1"
+              max="1"
+              step="0.01"
+              value="0.82"
+            />
+            <small style="color: #666; font-size: 12px">
+              Pérdidas por cables, inversor, temperatura y suciedad (por defecto 0.82)
+            </small>
           </div>
 
           <div class="form-group">

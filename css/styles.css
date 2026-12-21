@@ -293,6 +293,135 @@ body {
   position: relative;
 }
 
+.installed-power {
+  display: inline-block;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--primary-color);
+  padding: 6px 0;
+}
+
+.pv-compass-layout {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.compass {
+  width: 190px;
+  height: 190px;
+  flex: 0 0 190px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+
+.compass:active {
+  cursor: grabbing;
+}
+
+.compass:focus-visible svg {
+  filter: drop-shadow(0 0 3px rgba(26, 115, 232, 0.7));
+}
+
+.compass svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.compass-dial {
+  fill: #f8f9fa;
+  stroke: #1a73e8;
+  stroke-width: 2;
+}
+
+.compass-inner {
+  fill: #ffffff;
+  stroke: #dadce0;
+  stroke-width: 1;
+}
+
+.compass-ticks line {
+  stroke: #9aa0a6;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.compass-cardinal {
+  font-size: 14px;
+  font-weight: 700;
+  fill: #5f6368;
+  text-anchor: middle;
+  font-family: inherit;
+}
+
+.compass-needle {
+  transform-origin: 100px 100px;
+  transition: transform 0.08s linear;
+}
+
+.compass-needle line {
+  stroke: #ea4335;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.compass-needle polygon {
+  fill: #ea4335;
+}
+
+.compass-needle circle {
+  fill: #1a73e8;
+}
+
+.pv-angle-controls {
+  flex: 1 1 240px;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pv-angle-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pv-angle-row label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #5f6368;
+}
+
+.pv-angle-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pv-angle-input input {
+  width: 90px;
+}
+
+.pv-angle-input span {
+  font-size: 14px;
+  color: var(--text-color);
+}
+
+.pv-hint {
+  font-size: 12px;
+  color: #666;
+}
+
+#panelTiltRange {
+  width: 100%;
+  accent-color: #1a73e8;
+}
+
 /* Leyenda del gráfico */
 .chart-legend {
   display: flex;
@@ -873,6 +1002,14 @@ body {
 
 .glow {
   animation: glow 2s infinite;
+}
+
+@media (max-width: 768px) {
+  .compass {
+    width: 160px;
+    height: 160px;
+    flex: 0 0 160px;
+  }
 }
 
 /* Transiciones suaves */

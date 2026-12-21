@@ -116,6 +116,9 @@ class PLADENApp {
     const saveConfigBtn = document.getElementById('saveConfig');
     saveConfigBtn.addEventListener('click', () => this.saveConfiguration());
     
+    // Controles de configuración FV (brújula, inclinación, cantidad)
+    this.setupPvConfigControls();
+    
     // Selector de vista del gráfico
     document.querySelectorAll('.chart-view-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -382,12 +385,139 @@ class PLADENApp {
     PLADEN.showAlert('Ubicación actualizada', 'info');
   }
 
+  // Configurar controles de orientación/inclinación FV
+  setupPvConfigControls() {
+    const compass = document.getElementById('pvCompass');
+    const azimuthInput = document.getElementById('panelAzimuth');
+    const tiltInput = document.getElementById('panelTilt');
+    const tiltRange = document.getElementById('panelTiltRange');
+    const quantityInput = document.getElementById('panelQuantity');
+    const panelSelect = document.getElementById('panelType');
+    if (!compass || !azimuthInput || !tiltInput || !tiltRange) return;
+    
+    this._pvTilt = 20;
+    this._pvAzimuth = 180;
+    this._tiltFromRange = false;
+    
+    const setAzimuth = (value) => {
+      let deg = Number(value);
+      if (!Number.isFinite(deg)) return;
+      deg = ((deg % 360) + 360) % 360;
+      this._pvAzimuth = deg;
+      azimuthInput.value = Math.round(deg);
+      this.updatePvPreview();
+    };
+    
+    const setTilt = (value) => {
+      let deg = Number(value);
+      if (!Number.isFinite(deg)) return;
+      deg = Math.max(0, Math.min(90, deg));
+      this._pvTilt = deg;
+      tiltInput.value = Math.round(deg);
+      tiltRange.value = Math.round(deg);
+      this.updatePvPreview();
+    };
+    
+    let dragging = false;
+    const updateFromPointer = (event) => {
+      const rect = compass.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = event.clientX - cx;
+      const dy = event.clientY - cy;
+      let deg = Math.atan2(dx, -dy) * 180 / Math.PI;
+      if (deg < 0) deg += 360;
+      setAzimuth(Math.round(deg) % 360);
+    };
+    
+    compass.addEventListener('pointerdown', (event) => {
+      dragging = true;
+      if (compass.setPointerCapture) {
+        try { compass.setPointerCapture(event.pointerId); } catch (error) {}
+      }
+      updateFromPointer(event);
+      event.preventDefault();
+    });
+    compass.addEventListener('pointermove', (event) => {
+      if (dragging) updateFromPointer(event);
+    });
+    const stopDragging = () => { dragging = false; };
+    compass.addEventListener('pointerup', stopDragging);
+    compass.addEventListener('pointercancel', stopDragging);
+    
+    compass.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+        setAzimuth(this._pvAzimuth + 5);
+        event.preventDefault();
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+        setAzimuth(this._pvAzimuth - 5);
+        event.preventDefault();
+      }
+    });
+    
+    azimuthInput.addEventListener('input', () => setAzimuth(azimuthInput.value));
+    tiltInput.addEventListener('input', () => setTilt(tiltInput.value));
+    tiltRange.addEventListener('input', () => setTilt(tiltRange.value));
+    if (quantityInput) quantityInput.addEventListener('input', () => this.updatePvPreview());
+    if (panelSelect) panelSelect.addEventListener('change', () => this.updatePvPreview());
+  }
+
+  // Nombre cardinal en español a partir del azimut (0=N, 90=E, 180=S, 270=O)
+  getCardinalName(deg) {
+    const names = ['N (Norte)', 'NE (Noreste)', 'E (Este)', 'SE (Sureste)', 'S (Sur)', 'SO (Suroeste)', 'O (Oeste)', 'NO (Noroeste)'];
+    const normalized = ((Number(deg) % 360) + 360) % 360;
+    return names[Math.round(normalized / 45) % 8];
+  }
+
+  // Actualizar vista previa de potencia instalada y brújula
+  updatePvPreview() {
+    const panelSelect = document.getElementById('panelType');
+    const quantityInput = document.getElementById('panelQuantity');
+    const installedEl = document.getElementById('installedPower');
+    const compassNeedle = document.getElementById('compassNeedle');
+    const compass = document.getElementById('pvCompass');
+    const cardinalEl = document.getElementById('azimuthCardinal');
+    const tiltLabel = document.getElementById('tiltLabel');
+    
+    let panel = null;
+    if (panelSelect && panelSelect.value && panelSelect.value !== 'custom-panel') {
+      panel = SolarComponents.getPanelById(panelSelect.value);
+    }
+    if (!panel && window.solarService && solarService.systemConfig && solarService.systemConfig.panel) {
+      panel = solarService.systemConfig.panel;
+    }
+    const quantity = Math.max(1, parseInt(quantityInput && quantityInput.value, 10) || 1);
+    const totalPower = ((panel && Number(panel.power)) || 0) * quantity;
+    if (installedEl) {
+      installedEl.textContent = `${totalPower.toFixed(0)} Wp`;
+    }
+    
+    const azimuth = ((Number(this._pvAzimuth ?? 180) % 360) + 360) % 360;
+    if (compassNeedle) {
+      compassNeedle.setAttribute('transform', `rotate(${azimuth} 100 100)`);
+    }
+    if (compass) {
+      compass.setAttribute('aria-valuenow', String(Math.round(azimuth)));
+    }
+    if (cardinalEl) {
+      cardinalEl.textContent = this.getCardinalName(azimuth);
+    }
+    const tilt = Math.max(0, Math.min(90, Number(this._pvTilt ?? 20)));
+    if (tiltLabel) {
+      tiltLabel.textContent = `${Math.round(tilt)}° respecto a horizontal`;
+    }
+  }
+
   async saveConfiguration() {
     try {
       // Obtener valores del formulario
       const panelType = document.getElementById('panelType').value;
       const batteryType = document.getElementById('batteryType').value;
       const powerLimit = document.getElementById('powerLimit').value;
+      const quantityRaw = document.getElementById('panelQuantity')?.value;
+      const azimuthRaw = document.getElementById('panelAzimuth')?.value;
+      const tiltRaw = document.getElementById('panelTilt')?.value;
+      const factorRaw = document.getElementById('performanceFactor')?.value;
       
       // Validar valores
       if (!panelType && !batteryType && !powerLimit) {
@@ -397,6 +527,7 @@ class PLADENApp {
       
       // Configurar sistema
       const config = { ...solarService.systemConfig };
+      const currentPv = config.pv || SolarService.defaultPvConfig();
       
       if (panelType) {
         if (panelType === 'custom-panel') {
@@ -409,6 +540,22 @@ class PLADENApp {
           }
         }
       }
+      
+      // Nueva configuración FV (persistente)
+      const quantity = Math.max(1, Math.min(100, parseInt(quantityRaw, 10) || 1));
+      const tilt = Math.max(0, Math.min(90, Number.isFinite(parseFloat(tiltRaw)) ? parseFloat(tiltRaw) : 20));
+      const azimuthNumber = Number.isFinite(parseFloat(azimuthRaw)) ? parseFloat(azimuthRaw) : 180;
+      const azimuth = ((azimuthNumber % 360) + 360) % 360;
+      const factorNum = parseFloat(factorRaw);
+      const performanceFactor = Number.isFinite(factorNum) ? Math.max(0.1, Math.min(1, factorNum)) : 0.82;
+      config.pv = {
+        ...currentPv,
+        panelId: (panelType && panelType !== 'custom-panel') ? panelType : (currentPv.panelId || (config.panel && config.panel.id) || 'panel-300w'),
+        quantity,
+        tiltDeg: tilt,
+        azimuthDeg: azimuth,
+        performanceFactor
+      };
       
       if (batteryType) {
         if (batteryType === 'custom-battery') {
@@ -437,6 +584,14 @@ class PLADENApp {
       // Guardar configuración
       await solarService.saveSystemConfig(config);
       
+      // Invalidar caché meteorológica y recalcular con nueva orientación/inclinación
+      if (window.weatherService && weatherService.invalidateCache) {
+        weatherService.invalidateCache();
+        if (weatherService.currentLocation) {
+          await weatherService.updateWeatherData();
+        }
+      }
+      
       // Actualizar UI
       this.updateConfigurationUI(config);
       
@@ -463,6 +618,31 @@ class PLADENApp {
       if (powerLimitEl) powerLimitEl.value = config.powerLimit.maxInput || 0;
     }
     
+    // Actualizar configuración FV (panel, cantidad, brújula, inclinación, rendimiento)
+    const pv = config.pv || (config.panel && config.panel.id ? { panelId: config.panel.id } : null);
+    if (pv) {
+      const panelSelect = document.getElementById('panelType');
+      if (panelSelect && pv.panelId) {
+        const exists = Array.from(panelSelect.options).some(opt => opt.value === pv.panelId);
+        if (exists) panelSelect.value = pv.panelId;
+      }
+      const quantityEl = document.getElementById('panelQuantity');
+      if (quantityEl && pv.quantity !== undefined) quantityEl.value = pv.quantity;
+      const tiltEl = document.getElementById('panelTilt');
+      const tiltRangeEl = document.getElementById('panelTiltRange');
+      const tiltValue = Number.isFinite(Number(pv.tiltDeg)) ? Math.max(0, Math.min(90, Number(pv.tiltDeg))) : (this._pvTilt ?? 20);
+      this._pvTilt = tiltValue;
+      if (tiltEl) tiltEl.value = Math.round(tiltValue);
+      if (tiltRangeEl) tiltRangeEl.value = Math.round(tiltValue);
+      const azimuthValue = Number.isFinite(Number(pv.azimuthDeg)) ? ((Number(pv.azimuthDeg) % 360) + 360) % 360 : (this._pvAzimuth ?? 180);
+      this._pvAzimuth = azimuthValue;
+      const azimuthEl = document.getElementById('panelAzimuth');
+      if (azimuthEl) azimuthEl.value = Math.round(azimuthValue);
+      const factorEl = document.getElementById('performanceFactor');
+      if (factorEl && pv.performanceFactor !== undefined) factorEl.value = pv.performanceFactor;
+      if (this.updatePvPreview) this.updatePvPreview();
+    }
+    
     // Actualizar estado del sistema
     const status = solarService.getSystemStatus();
     logger.debug('Config', 'Estado del sistema actualizado', status);
@@ -474,6 +654,8 @@ class PLADENApp {
       if (config) {
         this.updateConfigurationUI(config);
         logger.debug('Config', 'Configuración cargada', config);
+      } else if (window.solarService && solarService.systemConfig) {
+        this.updateConfigurationUI(solarService.systemConfig);
       }
     } catch (error) {
       logger.error('Config', 'Error al cargar configuración', error);

@@ -17,7 +17,8 @@ class SolarService {
       powerLimit: {
         enabled: false,
         maxInput: 0 // Watts (0 = sin límite)
-      }
+      },
+      pv: SolarService.defaultPvConfig()
     };
     
     this.chart = null;
@@ -50,8 +51,18 @@ class SolarService {
         title: 'Energía recibida por intervalo (15 min)',
         yTitle: 'Energía por intervalo (kWh)',
         legend: ['kWh Recibidos (15 min)', 'kWh Pronosticados (15 min)'],
+        legendColors: ['#34a853', 'rgba(26, 115, 232, 0.75)'],
         type: 'bar',
         datasets: () => this.buildIntervalDatasets()
+      },
+      pv: {
+        title: 'Producción fotovoltaica (15 min)',
+        yTitle: 'Energía FV por intervalo (kWh)',
+        y1Title: 'Acumulado FV (kWh)',
+        legend: ['FV recibida (15 min)', 'FV pronosticada (15 min)', 'Acumulado FV'],
+        legendColors: ['#34a853', 'rgba(26, 115, 232, 0.55)', 'rgba(255, 152, 0, 0.65)'],
+        type: 'bar',
+        datasets: () => this.buildPvDatasets()
       }
     };
     
@@ -73,12 +84,57 @@ class SolarService {
     // La inicialización se realiza desde PLADENApp después de dbManager.init
   }
 
+  // Configuración FV por defecto (persistida en systemConfig.pv)
+  static defaultPvConfig() {
+    return {
+      panelId: 'panel-300w',
+      quantity: 1,
+      tiltDeg: 20,
+      azimuthDeg: 180,
+      performanceFactor: 0.82
+    };
+  }
+
+  // Normalizar configuración del sistema con valores por defecto para FV
+  normalizeSystemConfig(config) {
+    const defaults = SolarService.defaultPvConfig();
+    const base = config ? { ...config } : { ...this.systemConfig };
+    const existingPv = (base && base.pv) ? base.pv : {};
+    const panelId = existingPv.panelId || (base.panel && base.panel.id) || defaults.panelId;
+    const tilt = Number(existingPv.tiltDeg);
+    const azimuth = Number(existingPv.azimuthDeg);
+    const factor = Number(existingPv.performanceFactor);
+    const quantity = parseInt(existingPv.quantity, 10);
+    
+    base.pv = {
+      panelId,
+      quantity: Number.isFinite(quantity) && quantity >= 1 ? quantity : defaults.quantity,
+      tiltDeg: Number.isFinite(tilt) ? Math.max(0, Math.min(90, tilt)) : defaults.tiltDeg,
+      azimuthDeg: Number.isFinite(azimuth) ? ((azimuth % 360) + 360) % 360 : defaults.azimuthDeg,
+      performanceFactor: Number.isFinite(factor) ? Math.max(0.1, Math.min(1, factor)) : defaults.performanceFactor
+    };
+    return base;
+  }
+
   async init() {
     try {
       // Cargar configuración guardada
       const savedConfig = await dbManager.getSystemConfig();
       if (savedConfig) {
-        this.systemConfig = savedConfig;
+        this.systemConfig = this.normalizeSystemConfig(savedConfig);
+      } else {
+        this.systemConfig = this.normalizeSystemConfig(this.systemConfig);
+      }
+      
+      // Respaldo de configuración FV en localStorage (por si IndexedDB falla)
+      try {
+        const savedPv = JSON.parse(localStorage.getItem('pladen_pv_config') || 'null');
+        if (savedPv && (!savedConfig || !savedConfig.pv)) {
+          this.systemConfig.pv = this.normalizeSystemConfig({ ...this.systemConfig, pv: savedPv }).pv;
+        }
+        localStorage.setItem('pladen_pv_config', JSON.stringify(this.systemConfig.pv));
+      } catch (error) {
+        // Ignorar si localStorage no está disponible
       }
       
       // Inicializar gráfico
@@ -206,6 +262,55 @@ class SolarService {
     ];
   }
 
+  // Datasets para vista de producción fotovoltaica: barras 15 min + línea acumulada
+  buildPvDatasets() {
+    const receivedData = this.chartData.map(d => d.isCurrent ? d.pvEnergy : null);
+    const forecastData = this.chartData.map(d => d.isCurrent ? null : d.pvEnergy);
+    const accumulatedData = this.chartData.map(d => d.pvAccumulated);
+    
+    return [
+      {
+        type: 'bar',
+        label: this.chartViews.pv.legend[0],
+        data: receivedData,
+        backgroundColor: 'rgba(52, 168, 83, 0.85)',
+        borderColor: '#34a853',
+        borderWidth: 0,
+        borderRadius: 2,
+        yAxisID: 'y',
+        order: 2
+      },
+      {
+        type: 'bar',
+        label: this.chartViews.pv.legend[1],
+        data: forecastData,
+        backgroundColor: 'rgba(26, 115, 232, 0.55)',
+        borderColor: '#1a73e8',
+        borderWidth: 0,
+        borderRadius: 2,
+        yAxisID: 'y',
+        order: 2
+      },
+      {
+        type: 'line',
+        label: this.chartViews.pv.legend[2],
+        data: accumulatedData,
+        borderColor: 'rgba(255, 152, 0, 0.65)',
+        backgroundColor: 'transparent',
+        borderWidth: 2,
+        fill: false,
+        tension: 0.4,
+        pointRadius: 0,
+        pointHoverRadius: 5,
+        pointHoverBackgroundColor: 'rgba(255, 152, 0, 0.8)',
+        pointHoverBorderColor: '#fff',
+        pointHoverBorderWidth: 2,
+        yAxisID: 'y1',
+        order: 1
+      }
+    ];
+  }
+
   // Plugin de Chart.js: línea vertical discontinua en la hora actual
   drawCurrentTimeLine(chart) {
     const { ctx, chartArea, scales } = chart;
@@ -301,12 +406,87 @@ class SolarService {
         hour: i / 4,
         energy: 0,
         intervalEnergy: 0,
+        pvEnergy: 0,
+        pvAccumulated: 0,
         production: 0,
         isCurrent: false
       }));
     }
     
     const labels = Array.from({ length: 96 }, (_, i) => this.quarterLabel(i));
+    
+    // Escalas: la vista FV añade un eje derecho para el acumulado
+    const scales = {
+      y: {
+        beginAtZero: true,
+        title: {
+          display: true,
+          text: view.yTitle,
+          font: {
+            size: 14,
+            weight: 'bold'
+          }
+        },
+        ticks: {
+          callback: function(value) {
+            return Number(value).toFixed(2);
+          },
+          font: {
+            size: 12
+          }
+        },
+        grid: {
+          color: 'rgba(0, 0, 0, 0.05)'
+        }
+      },
+      x: {
+        title: {
+          display: true,
+          text: 'Hora del día',
+          font: {
+            size: 14,
+            weight: 'bold'
+          }
+        },
+        ticks: {
+          autoSkip: true,
+          maxTicksLimit: 24,
+          maxRotation: 45,
+          minRotation: 45,
+          font: {
+            size: 12
+          }
+        },
+        grid: {
+          color: 'rgba(0, 0, 0, 0.05)'
+        }
+      }
+    };
+    if (view.y1Title) {
+      scales.y1 = {
+        position: 'right',
+        beginAtZero: true,
+        title: {
+          display: true,
+          text: view.y1Title,
+          font: {
+            size: 13,
+            weight: 'bold'
+          }
+        },
+        ticks: {
+          callback: function(value) {
+            return Number(value).toFixed(2);
+          },
+          font: {
+            size: 12
+          }
+        },
+        grid: {
+          drawOnChartArea: false
+        }
+      };
+    }
     
     // Crear gráfico
     this.chart = new Chart(ctx, {
@@ -355,58 +535,15 @@ class SolarService {
               afterLabel: function(context) {
                 const hourData = this.chartData[context.dataIndex];
                 if (!hourData) return '';
-                const source = context.datasetIndex === 0 ? 'Datos reales' : 'Pronóstico';
+                const source = label.indexOf('Acumulado') !== -1
+                  ? 'Acumulado del día'
+                  : (context.datasetIndex === 0 ? 'Datos reales' : 'Pronóstico');
                 return `Tipo: ${source}`;
               }.bind(this)
             }
           }
         },
-        scales: {
-          y: {
-            beginAtZero: true,
-            title: {
-              display: true,
-              text: view.yTitle,
-              font: {
-                size: 14,
-                weight: 'bold'
-              }
-            },
-            ticks: {
-              callback: function(value) {
-                return Number(value).toFixed(2);
-              },
-              font: {
-                size: 12
-              }
-            },
-            grid: {
-              color: 'rgba(0, 0, 0, 0.05)'
-            }
-          },
-          x: {
-            title: {
-              display: true,
-              text: 'Hora del día',
-              font: {
-                size: 14,
-                weight: 'bold'
-              }
-            },
-            ticks: {
-              autoSkip: true,
-              maxTicksLimit: 24,
-              maxRotation: 45,
-              minRotation: 45,
-              font: {
-                size: 12
-              }
-            },
-            grid: {
-              color: 'rgba(0, 0, 0, 0.05)'
-            }
-          }
-        },
+        scales,
         animation: {
           duration: 500,
           easing: 'easeInOutQuart'
@@ -432,6 +569,7 @@ class SolarService {
     const chartContainer = document.querySelector('.chart-container');
     const view = this.chartViews[viewId] || this.chartViews.accumulated;
     const legendLabels = view.legend || ['kWh Recibidos', 'kWh Pronosticados'];
+    const legendColors = view.legendColors || ['#34a853', '#1a73e8'];
     
     // Eliminar leyenda existente
     const existingLegend = chartContainer.querySelector('.chart-legend');
@@ -443,31 +581,23 @@ class SolarService {
     const legend = document.createElement('div');
     legend.className = 'chart-legend';
     
-    // Leyenda kWh recibidos
-    const receivedItem = document.createElement('div');
-    receivedItem.className = 'legend-item';
-    
-    const receivedColor = document.createElement('div');
-    receivedColor.className = 'legend-color received';
-    
-    const receivedLabel = document.createElement('span');
-    receivedLabel.textContent = legendLabels[0];
-    
-    receivedItem.appendChild(receivedColor);
-    receivedItem.appendChild(receivedLabel);
-    
-    // Leyenda kWh pronosticados
-    const forecastItem = document.createElement('div');
-    forecastItem.className = 'legend-item';
-    
-    const forecastColor = document.createElement('div');
-    forecastColor.className = 'legend-color forecast';
-    
-    const forecastLabel = document.createElement('span');
-    forecastLabel.textContent = legendLabels[1];
-    
-    forecastItem.appendChild(forecastColor);
-    forecastItem.appendChild(forecastLabel);
+    legendLabels.forEach((text, index) => {
+      const item = document.createElement('div');
+      item.className = 'legend-item';
+      
+      const color = document.createElement('div');
+      color.className = `legend-color ${index === 0 ? 'received' : 'forecast'}`;
+      if (legendColors[index]) {
+        color.style.backgroundColor = legendColors[index];
+      }
+      
+      const label = document.createElement('span');
+      label.textContent = text;
+      
+      item.appendChild(color);
+      item.appendChild(label);
+      legend.appendChild(item);
+    });
     
     // Leyenda hora actual
     const currentItem = document.createElement('div');
@@ -483,8 +613,6 @@ class SolarService {
     currentItem.appendChild(currentColor);
     currentItem.appendChild(currentLabel);
     
-    legend.appendChild(receivedItem);
-    legend.appendChild(forecastItem);
     legend.appendChild(currentItem);
     
     chartContainer.appendChild(legend);
@@ -551,7 +679,8 @@ class SolarService {
       totalLimitedProduction: 0,
       maxCharge: 0,
       chargeTimes: [],
-      powerLimitActive: false
+      powerLimitActive: false,
+      totalPvProduction: 0
     };
     
     // Establecer producción esperada inicial
@@ -566,6 +695,16 @@ class SolarService {
     const hourly = weatherData.today && Array.isArray(weatherData.today.hourly)
       ? weatherData.today.hourly
       : [];
+    const tiltedQuarter = weatherData.today && Array.isArray(weatherData.today.quarterHourlyTilted)
+      ? weatherData.today.quarterHourlyTilted
+      : null;
+    const useTilted = tiltedQuarter && tiltedQuarter.length >= 96;
+    
+    // Configuración FV: potencia instalada total y factor de rendimiento
+    const pvConfig = this.normalizeSystemConfig(this.systemConfig).pv;
+    const panelPowerW = Number(this.systemConfig.panel && this.systemConfig.panel.power) || 0;
+    const pvPowerKW = (panelPowerW * pvConfig.quantity) / 1000;
+    const performanceFactor = pvConfig.performanceFactor;
     
     // Simular cada intervalo de 15 minutos (96 intervalos)
     for (let i = 0; i < 96; i++) {
@@ -607,10 +746,23 @@ class SolarService {
       const previousEnergy = i > 0 ? (this.chartData[i - 1]?.energy || 0) : 0;
       const currentEnergy = previousEnergy + production;
       
+      // Producción fotovoltaica específica (irradiancia inclinada + potencia instalada + rendimiento)
+      let tiltedIrradiance = irradiance;
+      if (useTilted) {
+        const tiltedValue = Number(tiltedQuarter[i].irradiance);
+        tiltedIrradiance = Number.isFinite(tiltedValue) ? tiltedValue : 0;
+      }
+      const pvEnergy = Math.max(0, (tiltedIrradiance / 1000) * pvPowerKW * 0.25 * performanceFactor);
+      simulation.totalPvProduction += pvEnergy;
+      const previousPv = i > 0 ? (this.chartData[i - 1]?.pvAccumulated || 0) : 0;
+      const pvAccumulated = previousPv + pvEnergy;
+      
       this.chartData[i] = {
         hour,
         energy: currentEnergy,
         intervalEnergy: production,
+        pvEnergy,
+        pvAccumulated,
         production,
         isCurrent: hour <= currentTime
       };
@@ -737,10 +889,17 @@ class SolarService {
 
   // Guardar configuración del sistema
   async saveSystemConfig(config) {
-    this.systemConfig = config;
+    this.systemConfig = this.normalizeSystemConfig(config);
+    
+    // Respaldo de configuración FV en localStorage
+    try {
+      localStorage.setItem('pladen_pv_config', JSON.stringify(this.systemConfig.pv));
+    } catch (error) {
+      logger.warn('SolarService', 'No se pudo guardar configuración FV en localStorage', error);
+    }
     
     try {
-      await dbManager.saveSystemConfig(config);
+      await dbManager.saveSystemConfig(this.systemConfig);
       logger.info('SolarService', 'Configuración guardada exitosamente');
       PLADEN.showAlert('Configuración guardada exitosamente', 'info');
     } catch (error) {
@@ -754,14 +913,16 @@ class SolarService {
     try {
       const config = await dbManager.getSystemConfig();
       if (config) {
-        this.systemConfig = config;
+        this.systemConfig = this.normalizeSystemConfig(config);
         logger.debug('SolarService', 'Configuración cargada', {
-          panel: config.panel?.id || 'default',
-          battery: config.battery?.id || 'default',
-          powerLimit: config.powerLimit
+          panel: this.systemConfig.panel?.id || 'default',
+          battery: this.systemConfig.battery?.id || 'default',
+          powerLimit: this.systemConfig.powerLimit,
+          pv: this.systemConfig.pv
         });
-        return config;
+        return this.systemConfig;
       } else {
+        this.systemConfig = this.normalizeSystemConfig(this.systemConfig);
         logger.info('SolarService', 'No hay configuración guardada, usando valores por defecto');
         return null;
       }

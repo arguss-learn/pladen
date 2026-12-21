@@ -105,6 +105,45 @@ class WeatherService {
     }
   }
 
+  // Leer configuración FV actual (inclinación y orientación)
+  getPvSettings() {
+    let pv = null;
+    if (window.solarService && window.solarService.systemConfig && window.solarService.systemConfig.pv) {
+      pv = window.solarService.systemConfig.pv;
+    } else {
+      try {
+        pv = JSON.parse(localStorage.getItem('pladen_pv_config') || 'null');
+      } catch (error) {
+        pv = null;
+      }
+    }
+    
+    const tiltRaw = Number(pv && pv.tiltDeg);
+    const azimuthRaw = Number(pv && pv.azimuthDeg);
+    const tiltDeg = Number.isFinite(tiltRaw) ? Math.max(0, Math.min(90, tiltRaw)) : 20;
+    const azimuthDeg = Number.isFinite(azimuthRaw)
+      ? ((azimuthRaw % 360) + 360) % 360
+      : 180;
+    return { tiltDeg, azimuthDeg };
+  }
+
+  // Convertir azimut brújula (0=N, 90=E, 180=S, 270=O) a convención Open-Meteo (0=S, -90=E, 90=O, ±180=N)
+  compassToOpenMeteoAzimuth(azimuthDeg) {
+    const compass = ((Number(azimuthDeg) || 0) % 360 + 360) % 360;
+    let om = compass - 180;
+    if (om < -180) om += 360;
+    if (om > 180) om -= 360;
+    return om;
+  }
+
+  // Invalidar caché en memoria (por cambio de ubicación o configuración FV)
+  invalidateCache() {
+    this.cache = null;
+    this.cacheKey = null;
+    this.cacheTimestamp = 0;
+    this.cacheQuality = 0;
+  }
+
   // Obtener datos meteorológicos
   async getWeatherData(lat = null, lon = null) {
     const location = lat && lon ? { lat, lon } : this.currentLocation;
@@ -114,7 +153,8 @@ class WeatherService {
     }
     
     // Usar caché si sigue vigente según la calidad de los datos
-    const cacheKey = `${location.lat},${location.lon}`;
+    const pvSettings = this.getPvSettings();
+    const cacheKey = `${location.lat},${location.lon},${pvSettings.tiltDeg},${pvSettings.azimuthDeg}`;
     if (this.cache && this.cacheKey === cacheKey) {
       const age = Date.now() - this.cacheTimestamp;
       if (age < this.getCacheTTL()) {
@@ -249,7 +289,9 @@ class WeatherService {
   // Obtener datos de Open-Meteo
   async getOpenMeteoData(location) {
     try {
-      const url = `${this.services[0].baseUrl}?latitude=${location.lat}&longitude=${location.lon}&hourly=shortwave_radiation_instant,temperature_2m,cloud_cover&minutely_15=shortwave_radiation_instant&timezone=auto&forecast_days=3`;
+      const pvSettings = this.getPvSettings();
+      const omAzimuth = this.compassToOpenMeteoAzimuth(pvSettings.azimuthDeg);
+      const url = `${this.services[0].baseUrl}?latitude=${location.lat}&longitude=${location.lon}&hourly=shortwave_radiation_instant,temperature_2m,cloud_cover&minutely_15=shortwave_radiation_instant,global_tilted_irradiance_instant&tilt=${pvSettings.tiltDeg}&azimuth=${omAzimuth}&timezone=auto&forecast_days=3`;
       
       const response = await this.fetchWithRetry(url);
       if (!response.ok) {
@@ -259,7 +301,7 @@ class WeatherService {
       const data = await response.json();
       
       // Procesar datos
-      const processedData = this.processOpenMeteoData(data, location);
+      const processedData = this.processOpenMeteoData(data, location, pvSettings);
       
       // Guardar en base de datos
       await dbManager.saveWeatherData({
@@ -310,7 +352,7 @@ class WeatherService {
   }
 
   // Procesar datos de Open-Meteo
-  processOpenMeteoData(data, location) {
+  processOpenMeteoData(data, location, pvSettings = this.getPvSettings()) {
     const hourly = data && data.hourly;
     if (!hourly || !Array.isArray(hourly.time) || !Array.isArray(hourly.shortwave_radiation_instant)) {
       throw new Error('Respuesta de Open-Meteo incompleta');
@@ -325,10 +367,14 @@ class WeatherService {
     const quarterData = (minutely && Array.isArray(minutely.time) && Array.isArray(minutely.shortwave_radiation_instant))
       ? this.groupByDay(minutely.time, minutely.shortwave_radiation_instant)
       : {};
+    const tiltedQuarterData = (minutely && Array.isArray(minutely.time) && Array.isArray(minutely.global_tilted_irradiance_instant))
+      ? this.groupByDay(minutely.time, minutely.global_tilted_irradiance_instant)
+      : {};
     
     const buildDay = (dateStr) => {
       const day = this.processDayData(dailyData[dateStr]);
       day.quarterHourly = this.processQuarterHourly(quarterData[dateStr], day.hourly);
+      day.quarterHourlyTilted = this.processQuarterHourlyTilted(tiltedQuarterData[dateStr], day.quarterHourly);
       return day;
     };
     
@@ -339,6 +385,7 @@ class WeatherService {
         lon: location.lon,
         name: location.name
       },
+      pvSettings: { ...pvSettings },
       current: this.calculateCurrentData(hourly, now),
       today: buildDay(now.toDateString()),
       tomorrow: buildDay(this.getTomorrowDateString()),
@@ -373,12 +420,20 @@ class WeatherService {
     tomorrow.quarterHourly = this.buildQuarterHourlyFromHourly(tomorrow.hourly);
     afterTomorrow.quarterHourly = this.buildQuarterHourlyFromHourly(afterTomorrow.hourly);
     
+    // Sin datos inclinados del proveedor: aproximar desde la serie horizontal
+    today.quarterHourlyTilted = this.buildQuarterHourlyTiltedFromHorizontal(today.quarterHourly);
+    tomorrow.quarterHourlyTilted = this.buildQuarterHourlyTiltedFromHorizontal(tomorrow.quarterHourly);
+    afterTomorrow.quarterHourlyTilted = this.buildQuarterHourlyTiltedFromHorizontal(afterTomorrow.quarterHourly);
+    
+    const pvSettings = this.getPvSettings();
+    
     return {
       location: {
         lat: location.lat,
         lon: location.lon,
         name: location.name
       },
+      pvSettings: { ...pvSettings },
       current,
       today,
       tomorrow,
@@ -425,6 +480,40 @@ class WeatherService {
       });
     }
     return this.buildQuarterHourlyFromHourly(hourlyFallback);
+  }
+
+  // Procesar serie inclinada de 15 minutos; si no existe, aproximar desde horizontal
+  processQuarterHourlyTilted(values, quarterHourlyFallback) {
+    if (Array.isArray(values) && values.length >= 96) {
+      const range = this.validRanges.irradiance;
+      return values.slice(0, 96).map((value, index) => {
+        const clean = this.validNumber(value, range);
+        return {
+          hour: index / 4,
+          irradiance: clean === null ? 0 : clean,
+          time: this.quarterTimeLabel(index),
+          estimated: false
+        };
+      });
+    }
+    return this.buildQuarterHourlyTiltedFromHorizontal(quarterHourlyFallback);
+  }
+
+  // Aproximación cuando el proveedor no entrega irradiancia inclinada
+  buildQuarterHourlyTiltedFromHorizontal(quarterHourly) {
+    const source = Array.isArray(quarterHourly) ? quarterHourly : [];
+    const result = [];
+    for (let i = 0; i < 96; i++) {
+      const item = source[i];
+      const value = item && Number.isFinite(Number(item.irradiance)) ? Number(item.irradiance) : 0;
+      result.push({
+        hour: i / 4,
+        irradiance: value,
+        time: this.quarterTimeLabel(i),
+        estimated: true
+      });
+    }
+    return result;
   }
 
   // Construir 96 intervalos de 15 minutos a partir de 24 datos horarios
