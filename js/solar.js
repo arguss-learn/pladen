@@ -1374,8 +1374,16 @@ class SolarService {
     const currentEl = document.getElementById('currentCapacity');
     if (currentEl) currentEl.textContent = `${currentCapacity.toFixed(2)} kWh`;
     
-    // Producción FV restante estimada del día (desde hora actual hasta final del día)
-    let remainingPv = this.calculateRemainingPvProduction();
+    // Si hay datos meteorológicos, recalcular producción restante
+    let remainingPv = 0;
+    if (this.lastWeatherData) {
+      // Forzar actualización de chartData con los últimos datos
+      const simulation = this.simulateBatteryDay(this.lastWeatherData);
+      remainingPv = this.calculateRemainingPvProduction();
+    } else {
+      // Si no hay datos meteorológicos, usar el cálculo existente
+      remainingPv = this.calculateRemainingPvProduction();
+    }
     
     // Si hay límite de potencia de entrada, solo entra a la batería lo permitido
     const limit = this.systemConfig.powerLimit;
