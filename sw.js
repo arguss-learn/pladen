@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pladen-v16';
+const CACHE_NAME = 'pladen-v18';
 const API_CACHE_NAME = 'pladen-api-v1';
 const STATIC_CACHE_URLS = [
   './',

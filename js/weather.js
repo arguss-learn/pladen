@@ -710,11 +710,14 @@ class WeatherService {
       this.updateLastUpdateDisplay(data.timestamp);
     }
     
-    // Actualizar métricas de energía
-    this.updateEnergyMetrics(data);
-    
-    // Actualizar gráfico
+    // Actualizar gráfico primero: solarService.updateMainChart recalcula las
+    // métricas de energía con la configuración FV actual (panel, cantidad, etc.)
     this.updateChart(data);
+    
+    // Respaldo de métricas solo si el servicio solar no está disponible
+    if (!window.solarService || typeof window.solarService.updateEnergyMetrics !== 'function') {
+      this.updateEnergyMetrics(data);
+    }
     
     // Actualizar producción real
     if (window.solarService && window.solarService.updateRealProduction) {

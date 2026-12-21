@@ -117,7 +117,16 @@ class PLADENApp {
     
     // Autoguardado de batería y límite de potencia
     const batteryTypeEl = document.getElementById('batteryType');
-    if (batteryTypeEl) batteryTypeEl.addEventListener('change', () => this.scheduleAutoSave());
+    if (batteryTypeEl) {
+      batteryTypeEl.addEventListener('change', () => {
+        this.updateBatteryCapacityVisibility();
+        this.scheduleAutoSave();
+      });
+    }
+    const batteryCapacityEl = document.getElementById('batteryCapacity');
+    if (batteryCapacityEl) {
+      batteryCapacityEl.addEventListener('input', () => this.scheduleAutoSave());
+    }
     const powerLimitEl = document.getElementById('powerLimit');
     if (powerLimitEl) powerLimitEl.addEventListener('input', () => this.scheduleAutoSave());
     
@@ -478,6 +487,14 @@ class PLADENApp {
     if (factorInput) factorInput.addEventListener('input', () => this.persistPvConfig());
   }
 
+  // Mostrar u ocultar campo de capacidad personalizada según el tipo de batería
+  updateBatteryCapacityVisibility() {
+    const batteryType = document.getElementById('batteryType');
+    const group = document.getElementById('batteryCapacityGroup');
+    if (!batteryType || !group) return;
+    group.style.display = batteryType.value === 'custom-battery' ? '' : 'none';
+  }
+
   // Persistir configuración FV automáticamente al cambiar controles
   persistPvConfig() {
     if (!window.solarService || !SolarComponents) return;
@@ -524,6 +541,12 @@ class PLADENApp {
       localStorage.setItem('pladen_pv_config', JSON.stringify(solarService.systemConfig.pv));
     } catch (error) {
       // Ignorar si localStorage no está disponible
+    }
+    
+    // Recalcular de inmediato con los datos meteorológicos ya cargados,
+    // para que gráfico e indicadores reflejen el cambio sin esperar a la red
+    if (window.solarService && solarService.lastWeatherData && solarService.updateMainChart) {
+      solarService.updateMainChart(solarService.lastWeatherData, { force: true });
     }
     
     // Autoguardado en IndexedDB y recálculo (con retardo para no saturar)
@@ -585,6 +608,12 @@ class PLADENApp {
     
     const azimuth = ((Number(this._pvAzimuth ?? 180) % 360) + 360) % 360;
     if (compassNeedle) {
+      // Usar transform CSS (con transform-box: view-box) para que la aguja rote
+      // correctamente en todos los navegadores; el atributo SVG rotate() con 3
+      // argumentos no es válido como propiedad CSS en SVG2.
+      compassNeedle.style.transform = `rotate(${azimuth}deg)`;
+      compassNeedle.style.transformOrigin = '100px 100px';
+      // Respaldo por atributo para navegadores sin transform-box
       compassNeedle.setAttribute('transform', `rotate(${azimuth} 100 100)`);
     }
     if (compass) {
@@ -651,8 +680,29 @@ class PLADENApp {
       
       if (batteryType) {
         if (batteryType === 'custom-battery') {
-          // Mostrar formulario para batería personalizada
-          if (!silent) PLADEN.showAlert('Funcionalidad de batería personalizada en desarrollo', 'info');
+          const capacityRaw = parseFloat(document.getElementById('batteryCapacity')?.value);
+          if (!Number.isFinite(capacityRaw) || capacityRaw <= 0) {
+            if (!silent) PLADEN.showAlert('Ingrese una capacidad de batería válida en kWh', 'warning');
+            return;
+          }
+          const capacity = Math.max(0.1, Math.min(100, capacityRaw));
+          const prevCharge = Number(solarService.systemConfig && solarService.systemConfig.battery && solarService.systemConfig.battery.currentCharge) || 0;
+          config.battery = {
+            id: 'custom-battery',
+            name: `Batería personalizada ${capacity} kWh`,
+            capacity,
+            currentCharge: Math.min(prevCharge, capacity),
+            voltage: 48,
+            chemistry: 'LiFePO4',
+            maxChargeRate: Math.min(5, Math.max(0.5, capacity * 0.5)),
+            maxDischargeRate: Math.min(3, Math.max(0.3, capacity * 0.4)),
+            cycles: 6000,
+            manufacturer: 'Personalizada',
+            description: `Batería personalizada de ${capacity} kWh`
+          };
+          if (solarService.batteryLevel > 0) {
+            config.battery.currentCharge = (solarService.batteryLevel / 100) * capacity;
+          }
         } else {
           const battery = SolarComponents.getBatteryById(batteryType);
           if (battery) {
@@ -674,6 +724,11 @@ class PLADENApp {
       
       // Guardar configuración
       await solarService.saveSystemConfig(config, { silent });
+      
+      // Recalcular de inmediato con los datos ya cargados (batería, límite de potencia, panel)
+      if (window.solarService && solarService.lastWeatherData && solarService.updateMainChart) {
+        solarService.updateMainChart(solarService.lastWeatherData, { force: true });
+      }
       
       // Invalidar caché meteorológica y recalcular con la nueva configuración
       if (silent) {
@@ -713,9 +768,20 @@ class PLADENApp {
       const batterySelect = document.getElementById('batteryType');
       if (batterySelect) {
         const exists = Array.from(batterySelect.options).some(opt => opt.value === config.battery.id);
-        if (exists) batterySelect.value = config.battery.id;
+        if (exists) {
+          batterySelect.value = config.battery.id;
+        } else if (config.battery.id === 'custom-battery') {
+          batterySelect.value = 'custom-battery';
+        }
+      }
+      if (config.battery.id === 'custom-battery') {
+        const capacityInput = document.getElementById('batteryCapacity');
+        if (capacityInput && Number.isFinite(Number(config.battery.capacity))) {
+          capacityInput.value = Number(config.battery.capacity);
+        }
       }
     }
+    this.updateBatteryCapacityVisibility();
     if (config.powerLimit) {
       const powerLimitEl = document.getElementById('powerLimit');
       if (powerLimitEl) powerLimitEl.value = config.powerLimit.maxInput || 0;

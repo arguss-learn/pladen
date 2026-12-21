@@ -113,6 +113,20 @@ class SolarService {
       azimuthDeg: Number.isFinite(azimuth) ? ((azimuth % 360) + 360) % 360 : defaults.azimuthDeg,
       performanceFactor: Number.isFinite(factor) ? Math.max(0.1, Math.min(1, factor)) : defaults.performanceFactor
     };
+    
+    if (base.battery) {
+      const capacity = Number(base.battery.capacity);
+      if (Number.isFinite(capacity) && capacity > 0) {
+        const currentCharge = Number(base.battery.currentCharge);
+        base.battery = {
+          ...base.battery,
+          capacity,
+          currentCharge: Number.isFinite(currentCharge)
+            ? Math.max(0, Math.min(capacity, currentCharge))
+            : 0
+        };
+      }
+    }
     return base;
   }
 
@@ -529,17 +543,21 @@ class SolarService {
                 return `Hora: ${context[0].label}`;
               },
               label: function(context) {
-                const label = context.dataset.label || '';
+                const datasetLabel = context.dataset.label || '';
                 const raw = context.parsed.y;
-                if (raw === null || raw === undefined) return null;
-                return `${label}: ${raw.toFixed(3)} kWh`;
+                if (raw === null || raw === undefined || Number.isNaN(raw)) return null;
+                const axis = context.dataset.yAxisID === 'y1' ? 'acumulado' : 'intervalo';
+                return `${datasetLabel} (${axis}): ${Number(raw).toFixed(3)} kWh`;
               },
               afterLabel: function(context) {
                 const hourData = this.chartData[context.dataIndex];
                 if (!hourData) return '';
-                const source = label.indexOf('Acumulado') !== -1
+                const datasetLabel = context.dataset.label || '';
+                const source = datasetLabel.indexOf('Acumulado') !== -1
                   ? 'Acumulado del día'
-                  : (context.datasetIndex === 0 ? 'Datos reales' : 'Pronóstico');
+                  : (datasetLabel.indexOf('pronosticada') !== -1 || datasetLabel.indexOf('Pronosticados') !== -1
+                    ? 'Pronóstico'
+                    : 'Datos reales');
                 return `Tipo: ${source}`;
               }.bind(this)
             }
@@ -685,8 +703,8 @@ class SolarService {
       totalPvProduction: 0
     };
     
-    // Establecer producción esperada inicial
-    this.setExpectedProduction(0);
+    // Reiniciar producción esperada inicial
+    this.expectedProduction = 0;
     
     const now = new Date();
     const currentTime = now.getHours() + now.getMinutes() / 60;
@@ -725,9 +743,6 @@ class SolarService {
         irradiance,
         this.systemConfig.panel
       ) * 0.25;
-      
-      // Actualizar producción esperada
-      this.setExpectedProduction(this.expectedProduction + production);
       
       // Calcular carga con límite de potencia
       const batteryResult = this.calculateBatteryCharge(
@@ -785,6 +800,10 @@ class SolarService {
       this.systemConfig.battery.currentCharge + simulation.totalProduction
     );
     
+    // Producción esperada = total fotovoltaico según configuración (panel, cantidad, inclinación, orientación, factor)
+    this.expectedProduction = simulation.totalPvProduction;
+    this.updateComparison();
+    
     return simulation;
   }
 
@@ -800,17 +819,15 @@ class SolarService {
   }
 
   // Actualizar gráfico principal (optimizado)
-  updateMainChart(weatherData) {
+  updateMainChart(weatherData, options = {}) {
     if (!this.chart || this.isUpdating) return;
     
+    const force = !!(options && options.force);
     this.isUpdating = true;
     
     try {
-      // Usar caché si los datos no han cambiado
-      if (this.weatherDataCache === weatherData) {
-        this.isUpdating = false;
-        return;
-      }
+      // Mismos datos: recalcular sin animación. Distintos (o forzado): animar.
+      const sameData = !force && this.weatherDataCache === weatherData;
       
       this.weatherDataCache = weatherData;
       this.lastWeatherData = weatherData;
@@ -822,11 +839,14 @@ class SolarService {
       const view = this.chartViews[this.currentChartView] || this.chartViews.accumulated;
       this.chart.data.datasets = view.datasets();
       
-      // Actualizar gráfico con animación suave
-      this.chart.update('active');
+      // Actualizar gráfico con animación suave (sin animación si los datos no cambiaron)
+      this.chart.update(sameData ? 'none' : 'active');
       
-      // Actualizar métricas
+      // Actualizar métricas de energía e indicadores globales
       this.updateEnergyMetrics(simulation);
+      
+      // Mantener sincronizado el estado de batería mostrado
+      this.updateBatteryStatus();
       
       return simulation;
     } finally {
@@ -837,22 +857,40 @@ class SolarService {
   // Crear versión throttled de updateMainChart
   throttledUpdateMainChart = this.throttleUpdate(this.updateMainChart, 1000);
 
-  // Actualizar producción real basado en hora actual
+  // Actualizar producción real basado en hora actual (energía FV según configuración)
   updateRealProduction(weatherData) {
+    if (Array.isArray(this.chartData) && this.chartData.length === 96) {
+      const accumulatedPv = this.chartData
+        .filter(d => d.isCurrent)
+        .reduce((sum, d) => sum + (d.pvEnergy || 0), 0);
+      this.updateActualProduction(accumulatedPv);
+      return;
+    }
+    
     const now = new Date();
     const currentTime = now.getHours() + now.getMinutes() / 60;
     const today = weatherData && weatherData.today;
     if (!today) return;
     
-    let accumulatedProduction = 0;
-    const panel = this.systemConfig.panel;
+    const pvConfig = this.normalizeSystemConfig(this.systemConfig).pv;
+    const panelPowerW = Number(this.systemConfig.panel && this.systemConfig.panel.power) || 0;
+    const pvPowerKW = (panelPowerW * pvConfig.quantity) / 1000;
+    const performanceFactor = pvConfig.performanceFactor;
+    const tiltedQuarter = Array.isArray(today.quarterHourlyTilted) && today.quarterHourlyTilted.length >= 96
+      ? today.quarterHourlyTilted
+      : null;
+    const horizontalQuarter = Array.isArray(today.quarterHourly) && today.quarterHourly.length >= 96
+      ? today.quarterHourly
+      : null;
     
-    if (Array.isArray(today.quarterHourly) && today.quarterHourly.length >= 96) {
-      // Usar intervalos reales de 15 minutos
-      today.quarterHourly.forEach((item, index) => {
-        const hour = index / 4;
-        if (hour <= currentTime) {
-          accumulatedProduction += this.calculateProduction(item.irradiance, panel) * 0.25;
+    let accumulatedProduction = 0;
+    if (horizontalQuarter) {
+      horizontalQuarter.forEach((item, index) => {
+        if (index / 4 <= currentTime) {
+          const tilted = tiltedQuarter
+            ? (Number(tiltedQuarter[index].irradiance) || 0)
+            : (Number(item.irradiance) || 0);
+          accumulatedProduction += Math.max(0, (tilted / 1000) * pvPowerKW * 0.25 * performanceFactor);
         }
       });
     } else if (Array.isArray(today.hourly)) {
@@ -860,7 +898,8 @@ class SolarService {
         const hour = Math.floor(item.hour);
         if (hour < currentTime) {
           const fraction = Math.min(1, currentTime - hour);
-          accumulatedProduction += this.calculateProduction(item.irradiance, panel) * fraction;
+          const tilted = Number(item.irradiance) || 0;
+          accumulatedProduction += Math.max(0, (tilted / 1000) * pvPowerKW * fraction * performanceFactor);
         }
       });
     }
@@ -868,22 +907,30 @@ class SolarService {
     this.updateActualProduction(accumulatedProduction);
   }
 
-  // Actualizar métricas de energía
+  // Actualizar métricas de energía (usan la configuración FV: panel, cantidad, inclinación, orientación y factor)
   updateEnergyMetrics(simulation) {
-    // Energía recibida hasta ahora (intervalos ya transcurridos)
-    const energyReceived = this.chartData
+    const receivedTotal = this.chartData
       .filter(d => d.isCurrent)
-      .reduce((sum, d) => sum + (d.intervalEnergy || 0), 0);
-    
-    // Energía estimada para el resto del día
-    const energyEstimated = this.chartData
+      .reduce((sum, d) => sum + (d.pvEnergy || 0), 0);
+    const estimatedTotal = this.chartData
       .filter(d => !d.isCurrent)
-      .reduce((sum, d) => sum + (d.intervalEnergy || 0), 0);
+      .reduce((sum, d) => sum + (d.pvEnergy || 0), 0);
+    const dayTotal = receivedTotal + estimatedTotal;
     
     // Actualizar UI
-    document.getElementById('energyReceived').textContent = `${energyReceived.toFixed(2)} kWh`;
-    document.getElementById('energyEstimated').textContent = `${energyEstimated.toFixed(2)} kWh`;
-    document.getElementById('totalEnergy').textContent = `${(energyReceived + energyEstimated).toFixed(2)} kWh`;
+    const receivedEl = document.getElementById('energyReceived');
+    const estimatedEl = document.getElementById('energyEstimated');
+    const totalEl = document.getElementById('totalEnergy');
+    if (receivedEl) receivedEl.textContent = `${receivedTotal.toFixed(2)} kWh`;
+    if (estimatedEl) estimatedEl.textContent = `${estimatedTotal.toFixed(2)} kWh`;
+    if (totalEl) totalEl.textContent = `${dayTotal.toFixed(2)} kWh`;
+    
+    const receivedPctEl = document.getElementById('energyReceivedPct');
+    const estimatedPctEl = document.getElementById('energyEstimatedPct');
+    const receivedPct = dayTotal > 0 ? Math.round((receivedTotal / dayTotal) * 100) : 0;
+    const estimatedPct = dayTotal > 0 ? Math.max(0, 100 - receivedPct) : 0;
+    if (receivedPctEl) receivedPctEl.textContent = `${receivedPct}% del día`;
+    if (estimatedPctEl) estimatedPctEl.textContent = `${estimatedPct}% restante`;
     
     // Actualizar estado de batería
     this.updateBatteryStatus();

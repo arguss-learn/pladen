@@ -359,8 +359,10 @@ body {
 }
 
 .compass-needle {
+  transform-box: view-box;
   transform-origin: 100px 100px;
   transition: transform 0.08s linear;
+  pointer-events: none;
 }
 
 .compass-needle line {
