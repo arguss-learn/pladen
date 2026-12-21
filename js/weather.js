@@ -124,7 +124,23 @@ class WeatherService {
     const azimuthDeg = Number.isFinite(azimuthRaw)
       ? ((azimuthRaw % 360) + 360) % 360
       : 180;
-    return { tiltDeg, azimuthDeg };
+    const panelPower = Number(pv && pv.panelPower);
+    const quantityRaw = Number(pv && pv.quantity);
+    const factorRaw = Number(pv && pv.performanceFactor);
+    const configPanelPower = Number(
+      window.solarService && window.solarService.systemConfig && window.solarService.systemConfig.panel
+        ? window.solarService.systemConfig.panel.power
+        : NaN
+    );
+    return {
+      tiltDeg,
+      azimuthDeg,
+      panelPower: Number.isFinite(panelPower) && panelPower > 0
+        ? panelPower
+        : (Number.isFinite(configPanelPower) && configPanelPower > 0 ? configPanelPower : 500),
+      quantity: Number.isFinite(quantityRaw) && quantityRaw >= 1 ? quantityRaw : 1,
+      performanceFactor: Number.isFinite(factorRaw) ? Math.max(0.1, Math.min(1, factorRaw)) : 0.82
+    };
   }
 
   // Convertir azimut brújula (0=N, 90=E, 180=S, 270=O) a convención Open-Meteo (0=S, -90=E, 90=O, ±180=N)
@@ -791,20 +807,65 @@ class WeatherService {
 
   // Actualizar pronóstico
   updateForecast(data) {
-    // Actualizar pronóstico para hoy
-    document.getElementById('sunHours').textContent = `${data.today.sunHours}h`;
-    document.getElementById('maxProduction').textContent = `${(data.today.maxIrradiance / 1000).toFixed(1)} kWh`;
-    document.getElementById('totalProduction').textContent = `${data.today.totalEnergy.toFixed(1)} kWh`;
+    if (!data) return;
     
-    // Actualizar pronóstico para mañana
-    document.getElementById('tomorrowSunHours').textContent = `${data.tomorrow.sunHours}h`;
-    document.getElementById('tomorrowMaxProduction').textContent = `${(data.tomorrow.maxIrradiance / 1000).toFixed(1)} kWh`;
-    document.getElementById('tomorrowTotalProduction').textContent = `${data.tomorrow.totalEnergy.toFixed(1)} kWh`;
+    const getProduction = (day) => {
+      if (!day) return 0;
+      if (window.solarService && typeof window.solarService.calculateDayPvProduction === 'function') {
+        return window.solarService.calculateDayPvProduction(day);
+      }
+      const pv = this.getPvSettings();
+      const pvPowerKW = ((Number(pv.panelPower) || 500) * (Number(pv.quantity) || 1)) / 1000;
+      const factor = Number.isFinite(Number(pv.performanceFactor)) ? Number(pv.performanceFactor) : 0.82;
+      const series = Array.isArray(day.quarterHourlyTilted) && day.quarterHourlyTilted.length >= 96
+        ? day.quarterHourlyTilted
+        : (Array.isArray(day.quarterHourly) && day.quarterHourly.length >= 96 ? day.quarterHourly : null);
+      if (series) {
+        return series.slice(0, 96).reduce((sum, item) => {
+          const irr = Number(item && item.irradiance) || 0;
+          return sum + Math.max(0, (irr / 1000) * pvPowerKW * 0.25 * factor);
+        }, 0);
+      }
+      const hourlyList = Array.isArray(day.hourly) ? day.hourly : [];
+      const stepHours = hourlyList.length > 24 ? 0.5 : 1;
+      return hourlyList.reduce((sum, item) => {
+        const irr = Number(item && item.irradiance) || 0;
+        return sum + Math.max(0, (irr / 1000) * pvPowerKW * stepHours * factor);
+      }, 0);
+    };
     
-    // Actualizar pronóstico para pasado mañana
-    document.getElementById('afterSunHours').textContent = `${data.afterTomorrow.sunHours}h`;
-    document.getElementById('afterMaxProduction').textContent = `${(data.afterTomorrow.maxIrradiance / 1000).toFixed(1)} kWh`;
-    document.getElementById('afterTotalProduction').textContent = `${data.afterTomorrow.totalEnergy.toFixed(1)} kWh`;
+    const getMaxProduction = (day) => {
+      if (!day) return 0;
+      if (window.solarService && typeof window.solarService.calculateDayMaxProduction === 'function') {
+        return window.solarService.calculateDayMaxProduction(day);
+      }
+      const pv = this.getPvSettings();
+      const pvPowerKW = ((Number(pv.panelPower) || 500) * (Number(pv.quantity) || 1)) / 1000;
+      const sunHours = Number.isFinite(Number(day.sunHours))
+        ? Number(day.sunHours)
+        : (Array.isArray(day.hourly) ? day.hourly.filter(h => Number(h && h.irradiance) > 100).length : 0);
+      return Math.max(0, pvPowerKW * sunHours);
+    };
+    
+    const setText = (id, value) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
+    };
+    
+    // Hoy
+    setText('sunHours', `${data.today ? data.today.sunHours : 0}h`);
+    setText('maxProduction', `${getMaxProduction(data.today).toFixed(2)} kWh`);
+    setText('totalProduction', `${getProduction(data.today).toFixed(2)} kWh`);
+    
+    // Mañana
+    setText('tomorrowSunHours', `${data.tomorrow ? data.tomorrow.sunHours : 0}h`);
+    setText('tomorrowMaxProduction', `${getMaxProduction(data.tomorrow).toFixed(2)} kWh`);
+    setText('tomorrowTotalProduction', `${getProduction(data.tomorrow).toFixed(2)} kWh`);
+    
+    // Pasado mañana
+    setText('afterSunHours', `${data.afterTomorrow ? data.afterTomorrow.sunHours : 0}h`);
+    setText('afterMaxProduction', `${getMaxProduction(data.afterTomorrow).toFixed(2)} kWh`);
+    setText('afterTotalProduction', `${getProduction(data.afterTomorrow).toFixed(2)} kWh`);
   }
 
   // Mostrar advertencia de datos antiguos

@@ -687,6 +687,57 @@ class SolarService {
     }
   }
 
+  // Producción FV diaria estimada para un día (inclinación, orientación, panel, cantidad y factor)
+  calculateDayPvProduction(dayData) {
+    if (!dayData) return 0;
+    const pvConfig = this.normalizeSystemConfig(this.systemConfig).pv;
+    const panelPowerW = Number(this.systemConfig.panel && this.systemConfig.panel.power) || 0;
+    const pvPowerKW = (panelPowerW * pvConfig.quantity) / 1000;
+    const performanceFactor = pvConfig.performanceFactor;
+    
+    const tiltedQuarter = Array.isArray(dayData.quarterHourlyTilted) && dayData.quarterHourlyTilted.length >= 96
+      ? dayData.quarterHourlyTilted
+      : null;
+    const quarter = Array.isArray(dayData.quarterHourly) && dayData.quarterHourly.length >= 96
+      ? dayData.quarterHourly
+      : null;
+    
+    if (tiltedQuarter || quarter) {
+      const series = tiltedQuarter || quarter;
+      let total = 0;
+      for (let i = 0; i < 96; i++) {
+        const irradiance = Number(series[i] && series[i].irradiance) || 0;
+        total += Math.max(0, (irradiance / 1000) * pvPowerKW * 0.25 * performanceFactor);
+      }
+      return total;
+    }
+    
+    if (Array.isArray(dayData.hourly) && dayData.hourly.length > 0) {
+      const stepHours = dayData.hourly.length > 24 ? 0.5 : 1;
+      return dayData.hourly.reduce((sum, item) => {
+        const irradiance = Number(item && item.irradiance) || 0;
+        return sum + Math.max(0, (irradiance / 1000) * pvPowerKW * stepHours * performanceFactor);
+      }, 0);
+    }
+    
+    return 0;
+  }
+  
+  // Producción máxima teórica diaria (kWh): potencia pico × horas de sol
+  calculateDayMaxProduction(dayData) {
+    if (!dayData) return 0;
+    const pvConfig = this.normalizeSystemConfig(this.systemConfig).pv;
+    const panelPowerW = Number(this.systemConfig.panel && this.systemConfig.panel.power) || 0;
+    const pvPowerKW = (panelPowerW * pvConfig.quantity) / 1000;
+    let sunHours = Number(dayData.sunHours);
+    if (!Number.isFinite(sunHours) || sunHours < 0) {
+      sunHours = Array.isArray(dayData.hourly)
+        ? dayData.hourly.filter(h => Number(h && h.irradiance) > 100).length
+        : 0;
+    }
+    return Math.max(0, pvPowerKW * sunHours);
+  }
+  
   // Calcular producción solar
   calculateProduction(irradiance, panel) {
     // Producción = Irradiancia × Área × Eficiencia
@@ -881,6 +932,11 @@ class SolarService {
       
       // Mantener sincronizado el estado de batería mostrado
       this.updateBatteryStatus();
+      
+      // Refrescar pronóstico extendido (hoy, mañana, pasado mañana) con nueva configuración/datos
+      if (window.weatherService && typeof weatherService.updateForecast === 'function') {
+        weatherService.updateForecast(weatherData);
+      }
       
       return simulation;
     } finally {
