@@ -33,6 +33,7 @@ class SolarService {
     this.weatherDataCache = null;
     this.isUpdating = false;
     this.lastWeatherData = null;
+    this._timeLineTimer = null;
     
     // Registro de vistas del gráfico. Para añadir otra gráfica:
     // registerChartView('id', { title, yTitle, legend, type, datasets: () => [...] })
@@ -205,6 +206,77 @@ class SolarService {
     ];
   }
 
+  // Plugin de Chart.js: línea vertical discontinua en la hora actual
+  drawCurrentTimeLine(chart) {
+    const { ctx, chartArea, scales } = chart;
+    if (!chartArea || !scales || !scales.x) return;
+    
+    const now = new Date();
+    const currentHour = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+    const xScale = scales.x;
+    const maxIndex = chart.data.labels.length - 1;
+    if (maxIndex < 0) return;
+    
+    const indexFloat = Math.min(Math.max(currentHour * 4, 0), maxIndex);
+    const low = Math.floor(indexFloat);
+    const high = Math.min(low + 1, maxIndex);
+    const frac = indexFloat - low;
+    const xLow = xScale.getPixelForValue(low);
+    const xHigh = xScale.getPixelForValue(high);
+    const x = xLow + (xHigh - xLow) * frac;
+    
+    ctx.save();
+    
+    // Línea vertical discontinua
+    ctx.beginPath();
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ea4335';
+    ctx.moveTo(x, chartArea.top);
+    ctx.lineTo(x, chartArea.bottom);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    
+    // Etiqueta con la hora actual
+    const label = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    ctx.font = '500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    const textWidth = ctx.measureText(label).width;
+    const paddingX = 5;
+    const boxWidth = textWidth + paddingX * 2;
+    const boxHeight = 18;
+    let boxX = x - boxWidth / 2;
+    boxX = Math.max(chartArea.left, Math.min(boxX, chartArea.right - boxWidth));
+    const boxY = chartArea.top + 4;
+    
+    ctx.fillStyle = '#ea4335';
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 4);
+    } else {
+      ctx.rect(boxX, boxY, boxWidth, boxHeight);
+    }
+    ctx.fill();
+    
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, boxX + boxWidth / 2, boxY + boxHeight / 2 + 0.5);
+    
+    ctx.restore();
+  }
+
+  // Iniciar temporizador que redibuja la línea cada minuto
+  startTimeLineTicker() {
+    if (this._timeLineTimer) {
+      clearInterval(this._timeLineTimer);
+    }
+    this._timeLineTimer = setInterval(() => {
+      if (this.chart) {
+        this.chart.draw();
+      }
+    }, 60000);
+  }
+
   // Inicializar gráfico principal
   initChart(viewId = this.currentChartView) {
     if (!this.chartViews[viewId]) viewId = 'accumulated';
@@ -243,6 +315,12 @@ class SolarService {
         labels,
         datasets: view.datasets()
       },
+      plugins: [
+        {
+          id: 'currentTimeLine',
+          afterDatasetsDraw: chart => this.drawCurrentTimeLine(chart)
+        }
+      ],
       options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -336,8 +414,8 @@ class SolarService {
       }
     });
     
-    // Crear marcador horario actual
-    this.createTimeMarker();
+    // Actualizar periódicamente la línea de hora actual
+    this.startTimeLineTicker();
     
     // Crear leyenda personalizada
     this.createLegend(viewId);
@@ -347,57 +425,6 @@ class SolarService {
     canvas.addEventListener('mousemove', this._hoverHandler);
     
     this.updateChartSwitchUI();
-  }
-  
-  // Crear marcador horario actual
-  createTimeMarker() {
-    const chartContainer = document.getElementById('mainChart');
-    
-    // Eliminar marcador existente
-    const existingMarker = chartContainer.querySelector('.time-marker');
-    if (existingMarker) {
-      existingMarker.remove();
-    }
-    
-    // Crear nuevo marcador
-    const marker = document.createElement('div');
-    marker.className = 'time-marker';
-    
-    // Etiqueta con hora actual
-    const label = document.createElement('div');
-    label.className = 'time-marker-label';
-    label.textContent = new Date().toLocaleTimeString('es-ES', { 
-      hour: '2-digit', 
-      minute: '2-digit' 
-    });
-    marker.appendChild(label);
-    
-    chartContainer.appendChild(marker);
-    
-    // Actualizar posición del marcador
-    this.updateTimeMarker();
-  }
-  
-  // Actualizar posición del marcador horario
-  updateTimeMarker() {
-    const marker = document.querySelector('.time-marker');
-    if (!marker) return;
-    
-    const now = new Date();
-    const currentHour = now.getHours() + now.getMinutes() / 60;
-    const chartWidth = document.getElementById('mainChart').clientWidth;
-    const position = (currentHour / 24) * chartWidth;
-    
-    marker.style.left = `${position}px`;
-    
-    // Actualizar etiqueta
-    const label = marker.querySelector('.time-marker-label');
-    if (label) {
-      label.textContent = now.toLocaleTimeString('es-ES', { 
-        hour: '2-digit', 
-        minute: '2-digit' 
-      });
-    }
   }
   
   // Crear leyenda personalizada
@@ -643,9 +670,6 @@ class SolarService {
       
       // Actualizar gráfico con animación suave
       this.chart.update('active');
-      
-      // Actualizar posición del marcador
-      this.updateTimeMarker();
       
       // Actualizar métricas
       this.updateEnergyMetrics(simulation);

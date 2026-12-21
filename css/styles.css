@@ -47,6 +47,15 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.header-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
 }
 
 .app-title {
@@ -268,7 +277,6 @@ body {
 .last-update {
   font-size: 13px;
   color: #5f6368;
-  margin: -8px 0 14px;
 }
 
 .chart-canvas-wrap {
@@ -283,41 +291,6 @@ body {
   height: 100% !important;
   display: block;
   position: relative;
-}
-
-/* Marcador horario actual */
-.time-marker {
-  position: absolute;
-  width: 2px;
-  height: 100%;
-  background-color: #ea4335;
-  z-index: 10;
-  pointer-events: none;
-}
-
-.time-marker::before {
-  content: '';
-  position: absolute;
-  top: -8px;
-  left: -4px;
-  width: 10px;
-  height: 16px;
-  background-color: #ea4335;
-  border-radius: 2px;
-}
-
-.time-marker-label {
-  position: absolute;
-  top: -30px;
-  left: 50%;
-  transform: translateX(-50%);
-  background-color: #ea4335;
-  color: white;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
 }
 
 /* Leyenda del gráfico */

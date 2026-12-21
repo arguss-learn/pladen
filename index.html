@@ -43,9 +43,12 @@
           <h1 class="app-title">
             PLADEN - Planificador diario de energía solar
           </h1>
-          <div class="status-indicator">
-            <span id="connectionStatus" class="status-dot offline"></span>
-            <span id="statusText">Sin conexión</span>
+          <div class="header-meta">
+            <span class="last-update" id="lastUpdate">Última actualización: --</span>
+            <div class="status-indicator">
+              <span id="connectionStatus" class="status-dot offline"></span>
+              <span id="statusText">Sin conexión</span>
+            </div>
           </div>
         </div>
       </header>
@@ -240,7 +243,6 @@
       <!-- Panel de pronóstico -->
       <div class="forecast-panel">
         <h3>Pronóstico extendido</h3>
-        <p class="last-update" id="lastUpdate">Última actualización: --</p>
         <div class="forecast-tabs">
           <button class="tab-btn active" data-tab="today">Hoy</button>
           <button class="tab-btn" data-tab="tomorrow">Mañana</button>
