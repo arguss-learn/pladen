@@ -55,6 +55,14 @@ class SolarService {
         legendColors: ['#34a853', 'rgba(26, 115, 232, 0.55)', 'rgba(255, 152, 0, 0.65)'],
         type: 'bar',
         datasets: () => this.buildPvDatasets()
+      },
+      irradiance: {
+        title: 'Irradiancia solar',
+        yTitle: 'Irradiancia (W/m²)',
+        legend: ['Irradiancia real', 'Irradiancia pronosticada'],
+        legendColors: ['#fbbc04', 'rgba(26, 115, 232, 0.75)'],
+        type: 'line',
+        datasets: () => this.buildIrradianceDatasets()
       }
     };
     
@@ -360,6 +368,51 @@ class SolarService {
     ];
   }
 
+  // Datasets para vista de irradiancia solar pura (W/m²)
+  buildIrradianceDatasets() {
+    const receivedData = this.chartData.map(d => d.isCurrent ? d.irradiance : null);
+    const forecastData = this.chartData.map(d => d.isCurrent ? null : d.irradiance);
+    
+    return [
+      {
+        label: this.chartViews.irradiance.legend[0],
+        data: receivedData,
+        borderColor: '#fbbc04',
+        backgroundColor: 'rgba(251, 188, 4, 0.1)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0,
+        pointHoverRadius: 6,
+        pointHoverBackgroundColor: '#fbbc04',
+        pointHoverBorderColor: '#fff',
+        pointHoverBorderWidth: 2,
+        spanGaps: false,
+        segment: {
+          borderColor: ctx => ctx.p0.parsed.y > 0 ? '#fbbc04' : 'transparent',
+          backgroundColor: ctx => ctx.p0.parsed.y > 0 ? '#fbbc04' : 'transparent'
+        }
+      },
+      {
+        label: this.chartViews.irradiance.legend[1],
+        data: forecastData,
+        borderColor: '#1a73e8',
+        backgroundColor: 'rgba(26, 115, 232, 0.1)',
+        borderDash: [5, 5],
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0,
+        pointHoverRadius: 6,
+        pointHoverBackgroundColor: '#1a73e8',
+        pointHoverBorderColor: '#fff',
+        pointHoverBorderWidth: 2,
+        segment: {
+          borderColor: ctx => ctx.p0.parsed.y > 0 ? '#1a73e8' : 'transparent',
+          backgroundColor: ctx => ctx.p0.parsed.y > 0 ? '#1a73e8' : 'transparent'
+        }
+      }
+    ];
+  }
+
   // Plugin de Chart.js: línea vertical discontinua en la hora actual
   drawCurrentTimeLine(chart) {
     const { ctx, chartArea, scales } = chart;
@@ -478,6 +531,10 @@ class SolarService {
         },
         ticks: {
           callback: function(value) {
+            // Formato diferente para irradiancia (sin decimales o con 1 decimal)
+            if (view.yTitle && view.yTitle.includes('W/m²')) {
+              return Number(value).toFixed(0);
+            }
             return Number(value).toFixed(2);
           },
           font: {
@@ -579,6 +636,12 @@ class SolarService {
                 const datasetLabel = context.dataset.label || '';
                 const raw = context.parsed.y;
                 if (raw === null || raw === undefined || Number.isNaN(raw)) return null;
+                
+                // Formato diferente para irradiancia
+                if (view.yTitle && view.yTitle.includes('W/m²')) {
+                  return `${datasetLabel}: ${Number(raw).toFixed(0)} W/m²`;
+                }
+                
                 const axis = context.dataset.yAxisID === 'y1' ? 'acumulado' : 'intervalo';
                 return `${datasetLabel} (${axis}): ${Number(raw).toFixed(3)} kWh`;
               },
@@ -864,6 +927,7 @@ class SolarService {
         intervalEnergy: production,
         pvEnergy,
         pvAccumulated,
+        irradiance, // Guardar valor de irradiancia pura
         production,
         isCurrent: hour <= currentTime
       };
