@@ -126,11 +126,13 @@ class SolarService {
         this.systemConfig = this.normalizeSystemConfig(this.systemConfig);
       }
       
-      // Respaldo de configuración FV en localStorage (por si IndexedDB falla)
+      // Respaldo de configuración FV en localStorage (por si IndexedDB falla o hay cambios recientes)
       try {
         const savedPv = JSON.parse(localStorage.getItem('pladen_pv_config') || 'null');
-        if (savedPv && (!savedConfig || !savedConfig.pv)) {
-          this.systemConfig.pv = this.normalizeSystemConfig({ ...this.systemConfig, pv: savedPv }).pv;
+        if (savedPv && typeof savedPv === 'object') {
+          this.systemConfig = this.normalizeSystemConfig({ ...this.systemConfig, pv: savedPv });
+          const panel = SolarComponents.getPanelById(this.systemConfig.pv.panelId);
+          if (panel) this.systemConfig.panel = panel;
         }
         localStorage.setItem('pladen_pv_config', JSON.stringify(this.systemConfig.pv));
       } catch (error) {
@@ -888,7 +890,8 @@ class SolarService {
   }
 
   // Guardar configuración del sistema
-  async saveSystemConfig(config) {
+  async saveSystemConfig(config, options = {}) {
+    const silent = !!(options && options.silent);
     this.systemConfig = this.normalizeSystemConfig(config);
     
     // Respaldo de configuración FV en localStorage
@@ -900,11 +903,15 @@ class SolarService {
     
     try {
       await dbManager.saveSystemConfig(this.systemConfig);
-      logger.info('SolarService', 'Configuración guardada exitosamente');
-      PLADEN.showAlert('Configuración guardada exitosamente', 'info');
+      if (!silent) {
+        logger.info('SolarService', 'Configuración guardada exitosamente');
+        PLADEN.showAlert('Configuración guardada exitosamente', 'info');
+      } else {
+        logger.debug('SolarService', 'Configuración guardada automáticamente');
+      }
     } catch (error) {
       logger.error('SolarService', 'Error al guardar configuración', error);
-      PLADEN.showAlert('Error al guardar configuración', 'error');
+      if (!silent) PLADEN.showAlert('Error al guardar configuración', 'error');
     }
   }
 

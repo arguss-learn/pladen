@@ -112,12 +112,14 @@ class PLADENApp {
     const locationBtn = document.getElementById('locationBtn');
     locationBtn.addEventListener('click', () => this.showLocationModal());
     
-    // Botón de guardar configuración
-    const saveConfigBtn = document.getElementById('saveConfig');
-    saveConfigBtn.addEventListener('click', () => this.saveConfiguration());
-    
     // Controles de configuración FV (brújula, inclinación, cantidad)
     this.setupPvConfigControls();
+    
+    // Autoguardado de batería y límite de potencia
+    const batteryTypeEl = document.getElementById('batteryType');
+    if (batteryTypeEl) batteryTypeEl.addEventListener('change', () => this.scheduleAutoSave());
+    const powerLimitEl = document.getElementById('powerLimit');
+    if (powerLimitEl) powerLimitEl.addEventListener('input', () => this.scheduleAutoSave());
     
     // Selector de vista del gráfico
     document.querySelectorAll('.chart-view-btn').forEach(btn => {
@@ -406,6 +408,7 @@ class PLADENApp {
       this._pvAzimuth = deg;
       azimuthInput.value = Math.round(deg);
       this.updatePvPreview();
+      this.persistPvConfig();
     };
     
     const setTilt = (value) => {
@@ -416,6 +419,7 @@ class PLADENApp {
       tiltInput.value = Math.round(deg);
       tiltRange.value = Math.round(deg);
       this.updatePvPreview();
+      this.persistPvConfig();
     };
     
     let dragging = false;
@@ -458,8 +462,95 @@ class PLADENApp {
     azimuthInput.addEventListener('input', () => setAzimuth(azimuthInput.value));
     tiltInput.addEventListener('input', () => setTilt(tiltInput.value));
     tiltRange.addEventListener('input', () => setTilt(tiltRange.value));
-    if (quantityInput) quantityInput.addEventListener('input', () => this.updatePvPreview());
-    if (panelSelect) panelSelect.addEventListener('change', () => this.updatePvPreview());
+    if (quantityInput) {
+      quantityInput.addEventListener('input', () => {
+        this.updatePvPreview();
+        this.persistPvConfig();
+      });
+    }
+    if (panelSelect) {
+      panelSelect.addEventListener('change', () => {
+        this.updatePvPreview();
+        this.persistPvConfig();
+      });
+    }
+    const factorInput = document.getElementById('performanceFactor');
+    if (factorInput) factorInput.addEventListener('input', () => this.persistPvConfig());
+  }
+
+  // Persistir configuración FV automáticamente al cambiar controles
+  persistPvConfig() {
+    if (!window.solarService || !SolarComponents) return;
+    const panelSelect = document.getElementById('panelType');
+    const quantityInput = document.getElementById('panelQuantity');
+    const factorInput = document.getElementById('performanceFactor');
+    const current = solarService.systemConfig || {};
+    const currentPv = current.pv || SolarService.defaultPvConfig();
+    
+    let panelId = currentPv.panelId || 'panel-300w';
+    let panel = current.panel;
+    if (panelSelect && panelSelect.value && panelSelect.value !== 'custom-panel') {
+      panelId = panelSelect.value;
+      const found = SolarComponents.getPanelById(panelId);
+      if (found) panel = found;
+    }
+    if (!panel || (panel.id && panel.id !== panelId)) {
+      const found = SolarComponents.getPanelById(panelId);
+      if (found) panel = found;
+    }
+    
+    const quantity = Math.max(1, Math.min(100, parseInt(quantityInput && quantityInput.value, 10) || 1));
+    const factorNum = parseFloat(factorInput && factorInput.value);
+    const performanceFactor = Number.isFinite(factorNum) ? Math.max(0.1, Math.min(1, factorNum)) : 0.82;
+    const tiltDeg = Math.max(0, Math.min(90, Number(this._pvTilt ?? 20)));
+    const azimuthDeg = ((Number(this._pvAzimuth ?? 180) % 360) + 360) % 360;
+    
+    const config = {
+      ...current,
+      panel,
+      pv: {
+        ...currentPv,
+        panelId,
+        quantity,
+        tiltDeg,
+        azimuthDeg,
+        performanceFactor
+      }
+    };
+    solarService.systemConfig = solarService.normalizeSystemConfig(config);
+    
+    // Respaldo inmediato en localStorage (sobrevive recargas antes de IndexedDB)
+    try {
+      localStorage.setItem('pladen_pv_config', JSON.stringify(solarService.systemConfig.pv));
+    } catch (error) {
+      // Ignorar si localStorage no está disponible
+    }
+    
+    // Autoguardado en IndexedDB y recálculo (con retardo para no saturar)
+    this.scheduleAutoSave();
+  }
+
+  // Programar autoguardado de la configuración del sistema
+  scheduleAutoSave() {
+    clearTimeout(this._autoSaveTimer);
+    this._autoSaveTimer = setTimeout(() => {
+      this.saveConfiguration({ silent: true });
+    }, 250);
+  }
+
+  // Recalcular datos meteorológicos tras cambios de configuración (con retardo)
+  scheduleWeatherRefresh() {
+    if (!window.weatherService || !weatherService.invalidateCache) return;
+    weatherService.invalidateCache();
+    clearTimeout(this._weatherRefreshTimer);
+    this._weatherRefreshTimer = setTimeout(async () => {
+      if (!weatherService.currentLocation) return;
+      try {
+        await weatherService.updateWeatherData();
+      } catch (error) {
+        logger.warn('Config', 'No se pudieron recalcular datos tras cambiar configuración', error);
+      }
+    }, 600);
   }
 
   // Nombre cardinal en español a partir del azimut (0=N, 90=E, 180=S, 270=O)
@@ -508,7 +599,8 @@ class PLADENApp {
     }
   }
 
-  async saveConfiguration() {
+  async saveConfiguration(options = {}) {
+    const silent = !!(options && options.silent);
     try {
       // Obtener valores del formulario
       const panelType = document.getElementById('panelType').value;
@@ -521,7 +613,7 @@ class PLADENApp {
       
       // Validar valores
       if (!panelType && !batteryType && !powerLimit) {
-        PLADEN.showAlert('Por favor ingrese al menos un valor', 'warning');
+        if (!silent) PLADEN.showAlert('Por favor ingrese al menos un valor', 'warning');
         return;
       }
       
@@ -532,7 +624,7 @@ class PLADENApp {
       if (panelType) {
         if (panelType === 'custom-panel') {
           // Mostrar formulario para panel personalizado
-          PLADEN.showAlert('Funcionalidad de panel personalizado en desarrollo', 'info');
+          if (!silent) PLADEN.showAlert('Funcionalidad de panel personalizado en desarrollo', 'info');
         } else {
           const panel = SolarComponents.getPanelById(panelType);
           if (panel) {
@@ -560,7 +652,7 @@ class PLADENApp {
       if (batteryType) {
         if (batteryType === 'custom-battery') {
           // Mostrar formulario para batería personalizada
-          PLADEN.showAlert('Funcionalidad de batería personalizada en desarrollo', 'info');
+          if (!silent) PLADEN.showAlert('Funcionalidad de batería personalizada en desarrollo', 'info');
         } else {
           const battery = SolarComponents.getBatteryById(batteryType);
           if (battery) {
@@ -569,41 +661,45 @@ class PLADENApp {
         }
       }
       
-      if (powerLimit) {
-        if (powerLimit === 'custom') {
-          // Mostrar formulario para límite personalizado
-          PLADEN.showAlert('Funcionalidad de límite personalizado en desarrollo', 'info');
-        } else {
-          config.powerLimit = {
-            enabled: true,
-            maxInput: parseInt(powerLimit)
-          };
-        }
+      if (powerLimit === 'custom') {
+        // Mostrar formulario para límite personalizado
+        if (!silent) PLADEN.showAlert('Funcionalidad de límite personalizado en desarrollo', 'info');
+      } else {
+        const limitNum = parseInt(powerLimit, 10);
+        config.powerLimit = {
+          enabled: true,
+          maxInput: Number.isFinite(limitNum) ? Math.max(0, limitNum) : 0
+        };
       }
       
       // Guardar configuración
-      await solarService.saveSystemConfig(config);
+      await solarService.saveSystemConfig(config, { silent });
       
-      // Invalidar caché meteorológica y recalcular con nueva orientación/inclinación
-      if (window.weatherService && weatherService.invalidateCache) {
+      // Invalidar caché meteorológica y recalcular con la nueva configuración
+      if (silent) {
+        this.scheduleWeatherRefresh();
+      } else if (window.weatherService && weatherService.invalidateCache) {
         weatherService.invalidateCache();
         if (weatherService.currentLocation) {
           await weatherService.updateWeatherData();
         }
       }
       
-      // Actualizar UI
-      this.updateConfigurationUI(config);
+      // Actualizar UI (solo en guardado manual, para no interrumpir la edición)
+      if (!silent) {
+        this.updateConfigurationUI(config);
+        PLADEN.showAlert('Configuración guardada exitosamente', 'info');
+      }
       
-      logger.info('Config', 'Configuración guardada', {
+      logger.debug('Config', 'Configuración guardada', {
+        auto: silent,
         panel: config.panel && config.panel.id,
         battery: config.battery && config.battery.id,
         powerLimit: config.powerLimit
       });
-      PLADEN.showAlert('Configuración guardada exitosamente', 'info');
     } catch (error) {
       logger.error('Config', 'Error al guardar configuración', error);
-      PLADEN.showAlert('Error al guardar configuración', 'error');
+      if (!silent) PLADEN.showAlert('Error al guardar configuración', 'error');
     }
   }
 
@@ -612,6 +708,13 @@ class PLADENApp {
     if (config.battery && config.battery.capacity !== undefined) {
       const capacityEl = document.getElementById('batteryCapacity');
       if (capacityEl) capacityEl.value = config.battery.capacity;
+    }
+    if (config.battery && config.battery.id) {
+      const batterySelect = document.getElementById('batteryType');
+      if (batterySelect) {
+        const exists = Array.from(batterySelect.options).some(opt => opt.value === config.battery.id);
+        if (exists) batterySelect.value = config.battery.id;
+      }
     }
     if (config.powerLimit) {
       const powerLimitEl = document.getElementById('powerLimit');
