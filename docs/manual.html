@@ -1,0 +1,1461 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PLADEN - Manual de usuario / User manual</title>
+    <meta
+      name="description"
+      content="Manual de usuario bilingüe de PLADEN, planificador diario de energía solar."
+    />
+    <style>
+      :root {
+        --primary: #1a73e8;
+        --primary-dark: #1557b0;
+        --green: #34a853;
+        --red: #ea4335;
+        --orange: #ff9800;
+        --text: #202124;
+        --text-secondary: #5f6368;
+        --border: #dadce0;
+        --bg: #f1f3f4;
+        --card: #ffffff;
+        --shadow: 0 1px 3px rgba(60, 64, 67, 0.2), 0 4px 8px rgba(60, 64, 67, 0.1);
+        --radius: 10px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        line-height: 1.6;
+        color: var(--text);
+        background: var(--bg);
+      }
+
+      body[data-lang="es"] .lang-en,
+      body[data-lang="en"] .lang-es {
+        display: none !important;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 24px;
+        background: var(--card);
+        border-bottom: 1px solid var(--border);
+        box-shadow: 0 1px 2px rgba(60, 64, 67, 0.1);
+      }
+
+      .topbar h1 {
+        margin: 0;
+        font-size: 20px;
+        color: var(--primary);
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .btn:hover {
+        background: var(--bg);
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+
+      .btn-primary:hover {
+        background: var(--primary-dark);
+      }
+
+      .lang-toggle {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      .lang-toggle button {
+        padding: 8px 14px;
+        border: none;
+        background: var(--card);
+        color: var(--text-secondary);
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .lang-toggle button.active {
+        background: var(--primary);
+        color: #fff;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        gap: 24px;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      .toc {
+        position: sticky;
+        top: 82px;
+        align-self: start;
+        background: var(--card);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 16px;
+      }
+
+      .toc h2 {
+        margin: 0 0 10px;
+        font-size: 15px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-secondary);
+      }
+
+      .toc ol {
+        margin: 0;
+        padding-left: 20px;
+        font-size: 14px;
+      }
+
+      .toc li {
+        margin-bottom: 4px;
+      }
+
+      .toc a {
+        color: var(--primary);
+        text-decoration: none;
+      }
+
+      .toc a:hover {
+        text-decoration: underline;
+      }
+
+      main {
+        min-width: 0;
+      }
+
+      section {
+        background: var(--card);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 24px;
+        margin-bottom: 20px;
+      }
+
+      section h2 {
+        margin-top: 0;
+        font-size: 22px;
+        color: var(--primary);
+      }
+
+      section h3 {
+        margin: 20px 0 8px;
+        font-size: 17px;
+      }
+
+      p,
+      li {
+        max-width: 78ch;
+      }
+
+      ul,
+      ol {
+        padding-left: 22px;
+      }
+
+      code {
+        background: #e8f0fe;
+        color: #174ea6;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 0.92em;
+      }
+
+      figure {
+        margin: 16px 0 20px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+        background: #fff;
+      }
+
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      figcaption {
+        padding: 10px 14px;
+        font-size: 13px;
+        color: var(--text-secondary);
+        border-top: 1px solid var(--border);
+        background: #fafafa;
+      }
+
+      .note,
+      .tip,
+      .warning {
+        border-left: 4px solid var(--primary);
+        background: #e8f0fe;
+        padding: 12px 14px;
+        border-radius: 6px;
+        margin: 14px 0;
+      }
+
+      .tip {
+        border-color: var(--green);
+        background: #e6f4ea;
+      }
+
+      .warning {
+        border-color: var(--red);
+        background: #fce8e6;
+      }
+
+      .note p,
+      .tip p,
+      .warning p {
+        margin: 0;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 12px 0 18px;
+        font-size: 14px;
+      }
+
+      th,
+      td {
+        border: 1px solid var(--border);
+        padding: 8px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        background: #f8f9fa;
+      }
+
+      .example {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 16px 18px;
+        margin: 16px 0;
+        background: #fafafa;
+      }
+
+      .example h3 {
+        margin-top: 0;
+      }
+
+      .color-chip {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        margin-right: 4px;
+        vertical-align: middle;
+      }
+
+      .chip-green {
+        background: var(--green);
+      }
+
+      .chip-blue {
+        background: var(--primary);
+      }
+
+      .chip-orange {
+        background: var(--orange);
+      }
+
+      .chip-red {
+        background: var(--red);
+      }
+
+      .steps li {
+        margin-bottom: 6px;
+      }
+
+      .footer {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 0 24px 32px;
+        color: var(--text-secondary);
+        font-size: 13px;
+      }
+
+      .footer a {
+        color: var(--primary);
+      }
+
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+          padding: 16px;
+        }
+
+        .toc {
+          position: static;
+        }
+
+        section {
+          padding: 18px;
+        }
+
+        .topbar {
+          padding: 10px 16px;
+        }
+      }
+
+      @media print {
+        .topbar,
+        .toc {
+          display: none !important;
+        }
+
+        .layout {
+          display: block;
+          padding: 0;
+        }
+
+        section {
+          box-shadow: none;
+          border: 1px solid #ccc;
+          page-break-inside: avoid;
+        }
+
+        body {
+          background: #fff;
+        }
+      }
+    </style>
+  </head>
+  <body data-lang="es">
+    <header class="topbar">
+      <h1>
+        <span class="lang-es">PLADEN - Manual de usuario</span>
+        <span class="lang-en">PLADEN - User manual</span>
+      </h1>
+      <div class="topbar-actions">
+        <a class="btn btn-primary" href="../index.html">
+          <span aria-hidden="true">←</span>
+          <span class="lang-es">Volver a la app</span>
+          <span class="lang-en">Back to app</span>
+        </a>
+        <div class="lang-toggle" role="group" aria-label="Idioma / Language">
+          <button type="button" id="btnEs" class="active" onclick="setLang('es')">ES</button>
+          <button type="button" id="btnEn" onclick="setLang('en')">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="toc">
+        <div class="lang-es">
+          <h2>Contenido</h2>
+          <ol>
+            <li><a href="#intro">Qué es PLADEN</a></li>
+            <li><a href="#acceso">Acceso e instalación</a></li>
+            <li><a href="#interfaz">Interfaz principal</a></li>
+            <li><a href="#configuracion">Configuración del sistema</a></li>
+            <li><a href="#graficos">Gráficos</a></li>
+            <li><a href="#indicadores">Indicadores globales</a></li>
+            <li><a href="#bateria">Control de batería</a></li>
+            <li><a href="#pronostico">Pronóstico extendido</a></li>
+            <li><a href="#ubicacion">Ubicación y servicio</a></li>
+            <li><a href="#ejemplos">Ejemplos de uso</a></li>
+            <li><a href="#problemas">Solución de problemas</a></li>
+            <li><a href="#glosario">Glosario</a></li>
+          </ol>
+        </div>
+        <div class="lang-en">
+          <h2>Contents</h2>
+          <ol>
+            <li><a href="#intro">What is PLADEN</a></li>
+            <li><a href="#acceso">Access and installation</a></li>
+            <li><a href="#interfaz">Main interface</a></li>
+            <li><a href="#configuracion">System configuration</a></li>
+            <li><a href="#graficos">Charts</a></li>
+            <li><a href="#indicadores">Global indicators</a></li>
+            <li><a href="#bateria">Battery control</a></li>
+            <li><a href="#pronostico">Extended forecast</a></li>
+            <li><a href="#ubicacion">Location and service</a></li>
+            <li><a href="#ejemplos">Usage examples</a></li>
+            <li><a href="#problemas">Troubleshooting</a></li>
+            <li><a href="#glosario">Glossary</a></li>
+          </ol>
+        </div>
+      </aside>
+
+      <main>
+        <!-- 1. Intro -->
+        <section id="intro">
+          <h2>
+            <span class="lang-es">1. Qué es PLADEN</span>
+            <span class="lang-en">1. What is PLADEN</span>
+          </h2>
+          <div class="lang-es">
+            <p>
+              PLADEN es una aplicación web instalable (PWA) para planificar el uso diario de
+              energía solar. Muestra la energía que tu sistema recibe durante el día, la que
+              se espera para el resto del día y cómo se cargará la batería, usando datos de
+              irradiancia de Open-Meteo.
+            </p>
+            <p>
+              La aplicación funciona sin registro y sin API key. Después de la primera carga
+              puede usarse sin conexión; los datos meteorológicos se actualizan cada
+              15 minutos cuando hay internet.
+            </p>
+            <ul>
+              <li>Pronóstico de irradiancia solar para hoy y los dos días siguientes.</li>
+              <li>Cálculo de producción fotovoltaica según panel, cantidad, inclinación, orientación y rendimiento.</li>
+              <li>Simulación de carga de batería, carga final estimada y excedente.</li>
+              <li>Gráficos interactivos y pronóstico extendido.</li>
+              <li>Ubicación seleccionable mediante mapa.</li>
+            </ul>
+          </div>
+          <div class="lang-en">
+            <p>
+              PLADEN is an installable web application (PWA) for planning daily solar energy
+              use. It shows the energy your system receives during the day, the energy
+              expected for the rest of the day, and how the battery will charge, using
+              irradiance data from Open-Meteo.
+            </p>
+            <p>
+              No sign-up and no API key are required. After the first load it can work
+              offline; weather data refreshes every 15 minutes when internet is available.
+            </p>
+            <ul>
+              <li>Solar irradiance forecast for today and the next two days.</li>
+              <li>PV production calculated from panel power, quantity, tilt, orientation and performance factor.</li>
+              <li>Battery charging simulation, estimated final charge and surplus.</li>
+              <li>Interactive charts and extended forecast.</li>
+              <li>Location selectable on a map.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- 2. Access -->
+        <section id="acceso">
+          <h2>
+            <span class="lang-es">2. Acceso e instalación</span>
+            <span class="lang-en">2. Access and installation</span>
+          </h2>
+          <div class="lang-es">
+            <p>La aplicación publicada está en:</p>
+            <p><a href="https://arguss-learn.github.io/pladen/">https://arguss-learn.github.io/pladen/</a></p>
+            <ol class="steps">
+              <li>Abre el enlace en Chrome, Edge, Firefox o Safari.</li>
+              <li>Opcional: instálala como app desde el menú del navegador ("Instalar aplicación" o "Agregar a la pantalla de inicio").</li>
+              <li>Pulsa "Iniciar servicio" para comenzar a recibir datos meteorológicos.</li>
+              <li>Configura tu panel, batería y orientación en "Configuración del sistema". Los cambios se guardan automáticamente.</li>
+            </ol>
+            <div class="note">
+              <p>
+                Esta versión ahora incluye un enlace <strong>Manual</strong> en la barra de
+                controles de la aplicación para volver a este documento en cualquier momento.
+              </p>
+            </div>
+          </div>
+          <div class="lang-en">
+            <p>The published application is available at:</p>
+            <p><a href="https://arguss-learn.github.io/pladen/">https://arguss-learn.github.io/pladen/</a></p>
+            <ol class="steps">
+              <li>Open the link in Chrome, Edge, Firefox or Safari.</li>
+              <li>Optional: install it as an app from the browser menu ("Install app" or "Add to Home Screen").</li>
+              <li>Press "Start service" to begin receiving weather data.</li>
+              <li>Set your panel, battery and orientation in "System configuration". Changes are saved automatically.</li>
+            </ol>
+            <div class="note">
+              <p>
+                This version includes a <strong>Manual</strong> link in the application
+                control bar so you can return to this document at any time.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Interface -->
+        <section id="interfaz">
+          <h2>
+            <span class="lang-es">3. Interfaz principal</span>
+            <span class="lang-en">3. Main interface</span>
+          </h2>
+          <div class="lang-es">
+            <p>Desde arriba hacia abajo, la pantalla principal contiene:</p>
+            <ul>
+              <li><strong>Cabecera:</strong> título, última actualización de datos y estado de conexión.</li>
+              <li><strong>Barra de control:</strong> iniciar/detener servicio, ubicación y manual.</li>
+              <li><strong>Indicadores globales:</strong> Energía Recibida, Energía Estimada y Total Proyectado.</li>
+              <li><strong>Gráfico principal:</strong> vistas Acumulada, Por intervalo (15 min) y Producción FV.</li>
+              <li><strong>Configuración del sistema:</strong> panel, orientación, inclinación, rendimiento, batería y límite de potencia.</li>
+              <li><strong>Control de batería:</strong> nivel actual y estimados del ciclo de carga.</li>
+              <li><strong>Pronóstico extendido:</strong> Hoy, Mañana y Pasado mañana.</li>
+            </ul>
+            <figure>
+              <img src="img/manual/dashboard.png" alt="Pantalla principal de PLADEN con indicadores y gráfico acumulado" loading="lazy" />
+              <figcaption>Pantalla principal: estado, indicadores globales y gráfico de energía acumulada.</figcaption>
+            </figure>
+          </div>
+          <div class="lang-en">
+            <p>From top to bottom, the main screen contains:</p>
+            <ul>
+              <li><strong>Header:</strong> title, last data update and connection status.</li>
+              <li><strong>Control bar:</strong> start/stop service, location and manual.</li>
+              <li><strong>Global indicators:</strong> Received Energy, Estimated Energy and Projected Total.</li>
+              <li><strong>Main chart:</strong> Accumulated, Per interval (15 min) and PV Production views.</li>
+              <li><strong>System configuration:</strong> panel, orientation, tilt, performance, battery and power limit.</li>
+              <li><strong>Battery control:</strong> current level and charge-cycle estimates.</li>
+              <li><strong>Extended forecast:</strong> Today, Tomorrow and Day after tomorrow.</li>
+            </ul>
+            <figure>
+              <img src="img/manual/dashboard.png" alt="PLADEN main screen with indicators and accumulated chart" loading="lazy" />
+              <figcaption>Main screen: status, global indicators and accumulated energy chart.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- 4. Configuration -->
+        <section id="configuracion">
+          <h2>
+            <span class="lang-es">4. Configuración del sistema</span>
+            <span class="lang-en">4. System configuration</span>
+          </h2>
+          <div class="lang-es">
+            <p>
+              Todos los controles se guardan automáticamente en el navegador (IndexedDB y
+              localStorage). No hay botón de guardar. Al cambiar un valor se recalcula el
+              gráfico, los indicadores y el pronóstico.
+            </p>
+            <figure>
+              <img src="img/manual/config-panel.png" alt="Panel de configuración del sistema con brújula, inclinación y campos numéricos" loading="lazy" />
+              <figcaption>Configuración del sistema: potencia del panel, cantidad, brújula, inclinación, factor, batería y límite de potencia.</figcaption>
+            </figure>
+            <table>
+              <thead>
+                <tr>
+                  <th>Campo</th>
+                  <th>Qué significa</th>
+                  <th>Valor por defecto</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Panel solar (W)</td>
+                  <td>Potencia nominal de un panel, en watts (10 a 2000 W).</td>
+                  <td>500 W</td>
+                </tr>
+                <tr>
+                  <td>Cantidad de paneles</td>
+                  <td>Número de paneles iguales instalados (1 a 100).</td>
+                  <td>1</td>
+                </tr>
+                <tr>
+                  <td>Potencia instalada total</td>
+                  <td>Resultado informativo: potencia del panel × cantidad, en Wp.</td>
+                  <td>500 Wp</td>
+                </tr>
+                <tr>
+                  <td>Orientación (°)</td>
+                  <td>Azimut de la brújula: 0° = Norte, 90° = Este, 180° = Sur, 270° = Oeste.</td>
+                  <td>180° (Sur)</td>
+                </tr>
+                <tr>
+                  <td>Inclinación (°)</td>
+                  <td>Ángulo de los paneles respecto a la horizontal (0° a 90°).</td>
+                  <td>20°</td>
+                </tr>
+                <tr>
+                  <td>Factor de rendimiento global</td>
+                  <td>Pérdidas por cables, inversor, temperatura y suciedad (0.1 a 1.0).</td>
+                  <td>0.82</td>
+                </tr>
+                <tr>
+                  <td>Batería (kWh)</td>
+                  <td>Capacidad total de la batería en kWh (0.1 a 100).</td>
+                  <td>1.024 kWh (1024 Wh)</td>
+                </tr>
+                <tr>
+                  <td>Límite de potencia de entrada (W)</td>
+                  <td>Potencia máxima que puede entrar al sistema; 0 = sin límite.</td>
+                  <td>0 W</td>
+                </tr>
+              </tbody>
+            </table>
+            <h3>Cómo usar la brújula</h3>
+            <ul>
+              <li>Arrastra la aguja con el ratón o el dedo hacia la dirección deseada.</li>
+              <li>Con la brújula enfocada, usa las flechas izquierda/derecha o arriba/abajo (pasos de 5°).</li>
+              <li>También puedes escribir el ángulo directamente en el campo "Orientación (°)".</li>
+              <li>El nombre cardinal (N, NE, E, SE, S, SO, O, NO) se actualiza al instante.</li>
+            </ul>
+            <div class="tip">
+              <p>
+                En el hemisferio norte, como Cuba, orientar al Sur (180°) con inclinación
+                cercana a la latitud suele dar la mejor producción anual. Prueba otras
+                orientaciones para ver el efecto en la curva.
+              </p>
+            </div>
+          </div>
+          <div class="lang-en">
+            <p>
+              All controls are saved automatically in the browser (IndexedDB and
+              localStorage). There is no save button. Changing a value recalculates the
+              chart, indicators and forecast.
+            </p>
+            <figure>
+              <img src="img/manual/config-panel.png" alt="System configuration panel with compass, tilt and numeric fields" loading="lazy" />
+              <figcaption>System configuration: panel power, quantity, compass, tilt, performance factor, battery and power limit.</figcaption>
+            </figure>
+            <table>
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Meaning</th>
+                  <th>Default value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Solar panel (W)</td>
+                  <td>Nominal power of one panel, in watts (10 to 2000 W).</td>
+                  <td>500 W</td>
+                </tr>
+                <tr>
+                  <td>Panel quantity</td>
+                  <td>Number of identical panels installed (1 to 100).</td>
+                  <td>1</td>
+                </tr>
+                <tr>
+                  <td>Total installed power</td>
+                  <td>Informational result: panel power × quantity, in Wp.</td>
+                  <td>500 Wp</td>
+                </tr>
+                <tr>
+                  <td>Orientation (°)</td>
+                  <td>Compass azimuth: 0° = North, 90° = East, 180° = South, 270° = West.</td>
+                  <td>180° (South)</td>
+                </tr>
+                <tr>
+                  <td>Tilt (°)</td>
+                  <td>Panel angle relative to horizontal (0° to 90°).</td>
+                  <td>20°</td>
+                </tr>
+                <tr>
+                  <td>Global performance factor</td>
+                  <td>Losses from wiring, inverter, temperature and soiling (0.1 to 1.0).</td>
+                  <td>0.82</td>
+                </tr>
+                <tr>
+                  <td>Battery (kWh)</td>
+                  <td>Total battery capacity in kWh (0.1 to 100).</td>
+                  <td>1.024 kWh (1024 Wh)</td>
+                </tr>
+                <tr>
+                  <td>Input power limit (W)</td>
+                  <td>Maximum power allowed into the system; 0 = no limit.</td>
+                  <td>0 W</td>
+                </tr>
+              </tbody>
+            </table>
+            <h3>Using the compass</h3>
+            <ul>
+              <li>Drag the needle with the mouse or finger toward the desired direction.</li>
+              <li>With the compass focused, use the left/right or up/down arrow keys (5° steps).</li>
+              <li>You can also type the angle directly in the "Orientation (°)" field.</li>
+              <li>The cardinal name (N, NE, E, SE, S, SW, W, NW) updates instantly.</li>
+            </ul>
+            <div class="tip">
+              <p>
+                In the northern hemisphere, such as Cuba, facing South (180°) with tilt close
+                to the latitude usually gives the best annual production. Try other
+                orientations to see the effect on the curve.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Charts -->
+        <section id="graficos">
+          <h2>
+            <span class="lang-es">5. Gráficos</span>
+            <span class="lang-en">5. Charts</span>
+          </h2>
+          <div class="lang-es">
+            <p>El gráfico principal tiene tres vistas, seleccionables con los botones superiores:</p>
+            <ul>
+              <li>
+                <strong>Acumulada:</strong> energía acumulada del día en kWh. La serie verde
+                (<span class="color-chip chip-green"></span> Recibida) cubre las horas ya
+                transcurridas; la azul (<span class="color-chip chip-blue"></span> Pronosticada)
+                cubre el resto del día. La línea roja discontinua marca la hora actual.
+              </li>
+              <li>
+                <strong>Por intervalo (15 min):</strong> energía producida en cada intervalo
+                de 15 minutos.
+              </li>
+              <li>
+                <strong>Producción FV:</strong> barras de producción fotovoltaica cada 15 minutos
+                (verde recibida, azul pronosticada) y línea naranja
+                (<span class="color-chip chip-orange"></span>) con el acumulado del día en el
+                eje derecho.
+              </li>
+            </ul>
+            <p>
+              Al pasar el cursor o el dedo sobre el gráfico aparece un tooltip con la hora,
+              el valor en kWh y el tipo de dato (recibido o pronosticado).
+            </p>
+            <figure>
+              <img src="img/manual/chart-tooltip.png" alt="Gráfico acumulado con tooltip mostrando hora y valor en kWh" loading="lazy" />
+              <figcaption>Tooltip sobre el gráfico: muestra hora, dataset y valor en kWh.</figcaption>
+            </figure>
+            <figure>
+              <img src="img/manual/chart-pv.png" alt="Vista de producción fotovoltaica con barras de 15 minutos y línea acumulada" loading="lazy" />
+              <figcaption>Vista Producción FV: barras por intervalo y acumulado en el eje derecho.</figcaption>
+            </figure>
+          </div>
+          <div class="lang-en">
+            <p>The main chart has three views, selectable with the top buttons:</p>
+            <ul>
+              <li>
+                <strong>Accumulated:</strong> daily accumulated energy in kWh. The green series
+                (<span class="color-chip chip-green"></span> Received) covers elapsed hours;
+                the blue one (<span class="color-chip chip-blue"></span> Forecast) covers the
+                rest of the day. The dashed red line marks the current time.
+              </li>
+              <li>
+                <strong>Per interval (15 min):</strong> energy produced in each 15-minute
+                interval.
+              </li>
+              <li>
+                <strong>PV Production:</strong> 15-minute PV production bars (green received,
+                blue forecast) and orange line
+                (<span class="color-chip chip-orange"></span>) with the daily accumulated
+                total on the right axis.
+              </li>
+            </ul>
+            <p>
+              Hovering or touching the chart shows a tooltip with the time, the kWh value and
+              the data type (received or forecast).
+            </p>
+            <figure>
+              <img src="img/manual/chart-tooltip.png" alt="Accumulated chart with tooltip showing time and value in kWh" loading="lazy" />
+              <figcaption>Chart tooltip: shows time, dataset and value in kWh.</figcaption>
+            </figure>
+            <figure>
+              <img src="img/manual/chart-pv.png" alt="PV production view with 15-minute bars and accumulated line" loading="lazy" />
+              <figcaption>PV Production view: interval bars and accumulated total on the right axis.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- 6. Indicators -->
+        <section id="indicadores">
+          <h2>
+            <span class="lang-es">6. Indicadores globales</span>
+            <span class="lang-en">6. Global indicators</span>
+          </h2>
+          <div class="lang-es">
+            <p>
+              Los tres indicadores usan la configuración fotovoltaica actual (panel, cantidad,
+              inclinación, orientación y factor de rendimiento) y la irradiancia inclinada
+              del pronóstico.
+            </p>
+            <ul>
+              <li>
+                <strong>Energía Recibida:</strong> energía acumulada desde el inicio del día
+                hasta la hora actual. Se muestra en verde, igual que la serie "Recibida" del
+                gráfico. Debajo aparece el porcentaje del total diario ya transcurrido.
+              </li>
+              <li>
+                <strong>Energía Estimada:</strong> energía que se espera recibir desde la hora
+                actual hasta el final del día. Debajo aparece el porcentaje restante.
+              </li>
+              <li>
+                <strong>Total Proyectado:</strong> suma de Energía Recibida y Energía Estimada,
+                es decir, la producción diaria estimada completa.
+              </li>
+            </ul>
+            <p>
+              Fórmula por intervalo de 15 minutos:
+              <code>energía = (irradiancia inclinada / 1000) × kWp × 0.25 h × factor</code>,
+              donde <code>kWp = potencia del panel × cantidad / 1000</code>.
+            </p>
+            <div class="note">
+              <p>
+                Si cambias el panel, la cantidad, la inclinación, la orientación o el factor,
+                los indicadores se recalculan de inmediato con los datos ya cargados.
+              </p>
+            </div>
+          </div>
+          <div class="lang-en">
+            <p>
+              All three indicators use the current PV configuration (panel, quantity, tilt,
+              orientation and performance factor) and the tilted irradiance from the
+              forecast.
+            </p>
+            <ul>
+              <li>
+                <strong>Received Energy:</strong> energy accumulated from the start of the day
+                up to the current time. It is shown in green, matching the "Received" series
+                of the chart. The percentage of the daily total elapsed appears below it.
+              </li>
+              <li>
+                <strong>Estimated Energy:</strong> energy expected from the current time to
+                the end of the day. The remaining percentage appears below it.
+              </li>
+              <li>
+                <strong>Projected Total:</strong> sum of Received Energy and Estimated Energy,
+                that is, the complete estimated daily production.
+              </li>
+            </ul>
+            <p>
+              Formula per 15-minute interval:
+              <code>energy = (tilted irradiance / 1000) × kWp × 0.25 h × factor</code>,
+              where <code>kWp = panel power × quantity / 1000</code>.
+            </p>
+            <div class="note">
+              <p>
+                If you change the panel, quantity, tilt, orientation or factor, the indicators
+                are recalculated immediately with the data already loaded.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. Battery -->
+        <section id="bateria">
+          <h2>
+            <span class="lang-es">7. Control de batería</span>
+            <span class="lang-en">7. Battery control</span>
+          </h2>
+          <div class="lang-es">
+            <p>
+              Mueve el deslizador o escribe un porcentaje para indicar la carga actual de la
+              batería. El valor se guarda y se usa en los cálculos.
+            </p>
+            <figure>
+              <img src="img/manual/battery-control.png" alt="Control de batería con nivel actual, carga final estimada y excedente" loading="lazy" />
+              <figcaption>Control de batería: nivel actual, capacidad actual, carga final estimada del ciclo y excedente.</figcaption>
+            </figure>
+            <ul>
+              <li>
+                <strong>Capacidad actual:</strong> carga actual en kWh = porcentaje × capacidad
+                de la batería.
+              </li>
+              <li>
+                <strong>Carga final estimada (ciclo completo):</strong> energía que tendría la
+                batería al final del día, limitada al 100% de su capacidad. Se calcula como
+                carga actual + producción FV estimada del día, aplicando el límite de potencia
+                de entrada si está configurado.
+              </li>
+              <li>
+                <strong>Excedente estimado:</strong> energía que sobraría una vez llena la
+                batería. Si la energía disponible no supera la capacidad, el excedente es 0.
+              </li>
+            </ul>
+            <p>
+              La carga final y el excedente se actualizan al recibir nueva irradiancia y al
+              cambiar cualquier dato relevante: panel, cantidad, orientación, inclinación,
+              factor, capacidad de la batería, límite de potencia o nivel actual.
+            </p>
+          </div>
+          <div class="lang-en">
+            <p>
+              Move the slider or type a percentage to set the current battery level. The value
+              is saved and used in calculations.
+            </p>
+            <figure>
+              <img src="img/manual/battery-control.png" alt="Battery control with current level, estimated final charge and surplus" loading="lazy" />
+              <figcaption>Battery control: current level, current capacity, estimated final charge and surplus.</figcaption>
+            </figure>
+            <ul>
+              <li>
+                <strong>Current capacity:</strong> current charge in kWh = percentage × battery
+                capacity.
+              </li>
+              <li>
+                <strong>Estimated final charge (full cycle):</strong> energy the battery would
+                hold at the end of the day, limited to 100% of its capacity. It is calculated
+                as current charge + estimated daily PV production, applying the input power
+                limit if configured.
+              </li>
+              <li>
+                <strong>Estimated surplus:</strong> energy left over after the battery is
+                full. If available energy does not exceed capacity, surplus is 0.
+              </li>
+            </ul>
+            <p>
+              Final charge and surplus update when new irradiance arrives and when any
+              relevant value changes: panel, quantity, orientation, tilt, factor, battery
+              capacity, power limit or current level.
+            </p>
+          </div>
+        </section>
+
+        <!-- 8. Forecast -->
+        <section id="pronostico">
+          <h2>
+            <span class="lang-es">8. Pronóstico extendido</span>
+            <span class="lang-en">8. Extended forecast</span>
+          </h2>
+          <div class="lang-es">
+            <p>
+              Tiene tres pestañas: <strong>Hoy</strong>, <strong>Mañana</strong> y
+              <strong>Pasado mañana</strong>. En cada una se muestra:
+            </p>
+            <ul>
+              <li>
+                <strong>Horas de sol:</strong> cantidad de horas del día con irradiancia
+                superior a 100 W/m².
+              </li>
+              <li>
+                <strong>Producción máxima:</strong> energía acumulada máxima teórica del día,
+                en kWh. Supone que el sistema trabaja a potencia nominal durante todas las
+                horas de sol: <code>kWp × horas de sol</code>. Es un techo de referencia.
+              </li>
+              <li>
+                <strong>Producción estimada:</strong> acumulado diario realista, en kWh,
+                teniendo en cuenta condiciones (irradiancia, nubes), inclinación, orientación,
+                factor de rendimiento y equipos (potencia y cantidad de paneles).
+              </li>
+            </ul>
+            <figure>
+              <img src="img/manual/forecast-tomorrow.png" alt="Pronóstico extendido mostrando la pestaña Mañana con horas de sol, producción máxima y estimada" loading="lazy" />
+              <figcaption>Pronóstico extendido, pestaña Mañana: horas de sol, producción máxima teórica y producción estimada.</figcaption>
+            </figure>
+            <p>
+              El pronóstico se actualiza automáticamente cuando llegan datos nuevos o cuando
+              cambias la configuración del sistema.
+            </p>
+          </div>
+          <div class="lang-en">
+            <p>It has three tabs: <strong>Today</strong>, <strong>Tomorrow</strong> and
+              <strong>Day after tomorrow</strong>. Each one shows:</p>
+            <ul>
+              <li>
+                <strong>Sun hours:</strong> number of hours in the day with irradiance above
+                100 W/m².
+              </li>
+              <li>
+                <strong>Maximum production:</strong> theoretical maximum accumulated energy of
+                the day, in kWh. It assumes the system runs at nominal power during all sun
+                hours: <code>kWp × sun hours</code>. It is a reference ceiling.
+              </li>
+              <li>
+                <strong>Estimated production:</strong> realistic daily accumulated energy, in
+                kWh, taking into account conditions (irradiance, clouds), tilt, orientation,
+                performance factor and equipment (panel power and quantity).
+              </li>
+            </ul>
+            <figure>
+              <img src="img/manual/forecast-tomorrow.png" alt="Extended forecast showing Tomorrow tab with sun hours, maximum and estimated production" loading="lazy" />
+              <figcaption>Extended forecast, Tomorrow tab: sun hours, theoretical maximum production and estimated production.</figcaption>
+            </figure>
+            <p>
+              The forecast updates automatically when new data arrives or when you change the
+              system configuration.
+            </p>
+          </div>
+        </section>
+
+        <!-- 9. Location and service -->
+        <section id="ubicacion">
+          <h2>
+            <span class="lang-es">9. Ubicación y servicio</span>
+            <span class="lang-en">9. Location and service</span>
+          </h2>
+          <div class="lang-es">
+            <h3>Ubicación</h3>
+            <ol class="steps">
+              <li>Pulsa <strong>Ubicación</strong> en la barra de control.</li>
+              <li>Haz clic en el mapa para colocar el marcador en la zona deseada.</li>
+              <li>Pulsa <strong>Confirmar ubicación</strong>. Los datos meteorológicos se recalculan.</li>
+            </ol>
+            <p>
+              Al abrir el mapa se intenta usar la última ubicación guardada; si no existe, se
+              usa el GPS del dispositivo (dentro de Cuba) y, si no está disponible, una
+              coordenada aleatoria en Cuba. La ubicación se conserva entre recargas.
+            </p>
+            <figure>
+              <img src="img/manual/location-modal.png" alt="Modal de selección de ubicación con mapa de Cuba" loading="lazy" />
+              <figcaption>Selector de ubicación: mapa, coordenadas y confirmación.</figcaption>
+            </figure>
+            <h3>Servicio</h3>
+            <ul>
+              <li><strong>Iniciar servicio:</strong> comienza las actualizaciones periódicas (cada 15 minutos).</li>
+              <li><strong>Detener servicio:</strong> pausa las actualizaciones; se conservan los últimos datos.</li>
+              <li>El estado del servicio se recuerda al recargar la página.</li>
+              <li>Sin conexión, la app usa los últimos datos guardados y muestra un aviso.</li>
+            </ul>
+          </div>
+          <div class="lang-en">
+            <h3>Location</h3>
+            <ol class="steps">
+              <li>Press <strong>Location</strong> in the control bar.</li>
+              <li>Click on the map to place the marker where you want.</li>
+              <li>Press <strong>Confirm location</strong>. Weather data is recalculated.</li>
+            </ol>
+            <p>
+              When the map opens it tries to use the last saved location; if none exists, it
+              uses the device GPS (within Cuba) and, if unavailable, a random coordinate in
+              Cuba. Location persists across reloads.
+            </p>
+            <figure>
+              <img src="img/manual/location-modal.png" alt="Location selection modal with map of Cuba" loading="lazy" />
+              <figcaption>Location selector: map, coordinates and confirmation.</figcaption>
+            </figure>
+            <h3>Service</h3>
+            <ul>
+              <li><strong>Start service:</strong> begins periodic updates (every 15 minutes).</li>
+              <li><strong>Stop service:</strong> pauses updates; the latest data is kept.</li>
+              <li>The service state is remembered after reloading the page.</li>
+              <li>Offline, the app uses the last saved data and displays a warning.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- 10. Examples -->
+        <section id="ejemplos">
+          <h2>
+            <span class="lang-es">10. Ejemplos de uso</span>
+            <span class="lang-en">10. Usage examples</span>
+          </h2>
+
+          <div class="lang-es">
+            <div class="example">
+              <h3>Ejemplo 1: sistema mínimo (500 W + batería de 1024 Wh)</h3>
+              <p>
+                Configuración inicial: panel de 500 W, cantidad 1, orientación 180° (Sur),
+                inclinación 20°, factor 0.82, batería 1.024 kWh, límite de potencia 0.
+              </p>
+              <p>
+                Tras iniciar el servicio, en la captura de la pantalla principal se ven:
+                Energía Recibida 0.79 kWh, Energía Estimada 1.28 kWh y Total Proyectado
+                2.07 kWh. Con la batería al 35% (0.36 kWh), la carga final estimada es
+                1.02 kWh (100%) y el excedente 1.41 kWh.
+              </p>
+              <p>
+                Interpretación: la producción diaria cubre por completo la batería y aún
+                sobran 1.41 kWh, que podrían usarse para consumo directo o no almacenarse.
+              </p>
+            </div>
+
+            <div class="example">
+              <h3>Ejemplo 2: 4 paneles de 400 W y batería de 5 kWh</h3>
+              <ol class="steps">
+                <li>En "Panel solar (W)" escribe <code>400</code>.</li>
+                <li>En "Cantidad de paneles" escribe <code>4</code>.</li>
+                <li>En "Batería (capacidad, kWh)" escribe <code>5</code>.</li>
+                <li>Ajusta el nivel actual de la batería, por ejemplo a 20%.</li>
+                <li>Observa cómo cambian indicadores, gráfico y pronóstico sin pulsar guardar.</li>
+              </ol>
+              <p>
+                La potencia instalada pasa a 1600 Wp. Con la misma irradiancia del Ejemplo 1,
+                la producción estimada sería aproximadamente 3.2 veces mayor
+                (1600 / 500), alrededor de 6.6 kWh. La batería de 5 kWh llega al 100% y el
+                excedente es mayor, porque hay más energía que capacidad de almacenamiento.
+              </p>
+            </div>
+
+            <div class="example">
+              <h3>Ejemplo 3: comparar orientación Este contra Sur</h3>
+              <ol class="steps">
+                <li>Mantén la configuración del Ejemplo 1 y anota Total Proyectado.</li>
+                <li>Arrastra la aguja de la brújula hasta colocar el campo en 90° (Este).</li>
+                <li>Cambia a la vista "Producción FV" y observa la curva: la producción se concentra más temprano.</li>
+                <li>Vuelve a 180° (Sur) para comparar.</li>
+              </ol>
+              <p>
+                La energía total puede cambiar ligeramente, pero sobre todo cambia la
+                distribución horaria. Esto ayuda a decidir cuándo usar electrodomésticos.
+              </p>
+            </div>
+
+            <div class="example">
+              <h3>Ejemplo 4: límite de potencia de entrada de 300 W</h3>
+              <ol class="steps">
+                <li>Escribe <code>300</code> en "Límite de potencia de entrada (W)".</li>
+                <li>Revisa el Control de batería y el excedente estimado.</li>
+              </ol>
+              <p>
+                Solo pueden entrar 0.3 kW al sistema. En los intervalos de máxima
+                irradiancia la producción aprovechable se recorta, por lo que la carga final
+                y el excedente pueden disminuir respecto a no tener límite. Es útil para
+                modelar inversores o reguladores con entrada limitada.
+              </p>
+            </div>
+
+            <div class="example">
+              <h3>Ejemplo 5: cambiar de ubicación y revisar el pronóstico</h3>
+              <ol class="steps">
+                <li>Pulsa <strong>Ubicación</strong>.</li>
+                <li>Haz clic en otra zona de Cuba, por ejemplo el oriente del país.</li>
+                <li>Pulsa <strong>Confirmar ubicación</strong>.</li>
+                <li>Abre <strong>Pronóstico extendido</strong> y revisa Hoy, Mañana y Pasado mañana.</li>
+              </ol>
+              <p>
+                Los tres días mostrarán horas de sol, producción máxima teórica y producción
+                estimada correspondientes a la nueva ubicación.
+              </p>
+            </div>
+
+            <div class="example">
+              <h3>Ejemplo 6: uso sin conexión</h3>
+              <ol class="steps">
+                <li>Abre la app con internet y pulsa <strong>Iniciar servicio</strong> para cargar datos.</li>
+                <li>Desconecta la red. La app sigue mostrando el último pronóstico guardado y avisa de la situación.</li>
+                <li>Al recuperar conexión, el servicio vuelve a actualizar cada 15 minutos.</li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="lang-en">
+            <div class="example">
+              <h3>Example 1: minimum system (500 W + 1024 Wh battery)</h3>
+              <p>
+                Initial configuration: 500 W panel, quantity 1, orientation 180° (South),
+                tilt 20°, factor 0.82, battery 1.024 kWh, power limit 0.
+              </p>
+              <p>
+                After starting the service, the main screen capture shows: Received Energy
+                0.79 kWh, Estimated Energy 1.28 kWh and Projected Total 2.07 kWh. With the
+                battery at 35% (0.36 kWh), the estimated final charge is 1.02 kWh (100%) and
+                the surplus is 1.41 kWh.
+              </p>
+              <p>
+                Interpretation: daily production completely fills the battery and still leaves
+                1.41 kWh, which could be used for direct consumption or would not be stored.
+              </p>
+            </div>
+
+            <div class="example">
+              <h3>Example 2: 4 panels of 400 W and a 5 kWh battery</h3>
+              <ol class="steps">
+                <li>Type <code>400</code> in "Solar panel (W)".</li>
+                <li>Type <code>4</code> in "Panel quantity".</li>
+                <li>Type <code>5</code> in "Battery (capacity, kWh)".</li>
+                <li>Adjust the current battery level, for example to 20%.</li>
+                <li>Watch how indicators, chart and forecast change without pressing save.</li>
+              </ol>
+              <p>
+                Installed power becomes 1600 Wp. With the same irradiance as Example 1,
+                estimated production would be about 3.2 times higher (1600 / 500), around
+                6.6 kWh. The 5 kWh battery reaches 100% and surplus is larger, because there
+                is more energy than storage capacity.
+              </p>
+            </div>
+
+            <div class="example">
+              <h3>Example 3: compare East versus South orientation</h3>
+              <ol class="steps">
+                <li>Keep the Example 1 configuration and note the Projected Total.</li>
+                <li>Drag the compass needle until the field shows 90° (East).</li>
+                <li>Switch to the "PV Production" view and observe the curve: production concentrates earlier.</li>
+                <li>Return to 180° (South) to compare.</li>
+              </ol>
+              <p>
+                Total energy may change slightly, but above all the hourly distribution
+                changes. This helps decide when to run appliances.
+              </p>
+            </div>
+
+            <div class="example">
+              <h3>Example 4: 300 W input power limit</h3>
+              <ol class="steps">
+                <li>Type <code>300</code> in "Input power limit (W)".</li>
+                <li>Check Battery control and the estimated surplus.</li>
+              </ol>
+              <p>
+                Only 0.3 kW can enter the system. During peak irradiance intervals usable
+                production is clipped, so final charge and surplus may decrease compared with
+                no limit. This is useful to model inverters or controllers with limited input.
+              </p>
+            </div>
+
+            <div class="example">
+              <h3>Example 5: change location and review the forecast</h3>
+              <ol class="steps">
+                <li>Press <strong>Location</strong>.</li>
+                <li>Click another area of Cuba, for example the eastern part of the country.</li>
+                <li>Press <strong>Confirm location</strong>.</li>
+                <li>Open <strong>Extended forecast</strong> and review Today, Tomorrow and Day after tomorrow.</li>
+              </ol>
+              <p>
+                All three days will show sun hours, theoretical maximum production and
+                estimated production for the new location.
+              </p>
+            </div>
+
+            <div class="example">
+              <h3>Example 6: offline use</h3>
+              <ol class="steps">
+                <li>Open the app with internet and press <strong>Start service</strong> to load data.</li>
+                <li>Disconnect the network. The app keeps showing the last saved forecast and warns about the situation.</li>
+                <li>When connection returns, the service updates every 15 minutes again.</li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <!-- 11. Troubleshooting -->
+        <section id="problemas">
+          <h2>
+            <span class="lang-es">11. Solución de problemas</span>
+            <span class="lang-en">11. Troubleshooting</span>
+          </h2>
+          <div class="lang-es">
+            <table>
+              <thead>
+                <tr>
+                  <th>Síntoma</th>
+                  <th>Posible causa y solución</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>No aparecen datos o todo está en 0</td>
+                  <td>Pulsa "Iniciar servicio" y verifica la conexión. Si estás sin internet, usa los últimos datos guardados.</td>
+                </tr>
+                <tr>
+                  <td>Los cambios no se ven tras publicar una nueva versión</td>
+                  <td>Recarga forzada (Ctrl+F5) o desregistra el Service Worker en las herramientas del navegador. La app usa caché offline.</td>
+                </tr>
+                <tr>
+                  <td>La aguja de la brújula no se mueve</td>
+                  <td>Arrastra sobre el círculo o enfoca la brújula y usa las flechas. También puedes escribir el ángulo en "Orientación (°)".</td>
+                </tr>
+                <tr>
+                  <td>Un valor no se guarda</td>
+                  <td>Revisa los rangos: panel 10–2000 W, cantidad 1–100, inclinación 0–90°, factor 0.1–1, batería 0.1–100 kWh, límite de potencia 0–5000 W.</td>
+                </tr>
+                <tr>
+                  <td>Los indicadores no coinciden con lo esperado</td>
+                  <td>Revisa la configuración FV: potencia del panel, cantidad, inclinación, orientación y factor afectan los cálculos.</td>
+                </tr>
+                <tr>
+                  <td>El mapa no carga</td>
+                  <td>El mapa necesita internet para descargar los mosaicos de OpenStreetMap. La última ubicación guardada sigue disponible.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="lang-en">
+            <table>
+              <thead>
+                <tr>
+                  <th>Symptom</th>
+                  <th>Possible cause and solution</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>No data appears or everything is 0</td>
+                  <td>Press "Start service" and check the connection. Without internet, use the last saved data.</td>
+                </tr>
+                <tr>
+                  <td>Changes do not appear after a new version is published</td>
+                  <td>Force reload (Ctrl+F5) or unregister the Service Worker in browser tools. The app uses an offline cache.</td>
+                </tr>
+                <tr>
+                  <td>The compass needle does not move</td>
+                  <td>Drag on the circle or focus the compass and use the arrow keys. You can also type the angle in "Orientation (°)".</td>
+                </tr>
+                <tr>
+                  <td>A value is not saved</td>
+                  <td>Check the ranges: panel 10–2000 W, quantity 1–100, tilt 0–90°, factor 0.1–1, battery 0.1–100 kWh, power limit 0–5000 W.</td>
+                </tr>
+                <tr>
+                  <td>Indicators do not match expectations</td>
+                  <td>Check the PV configuration: panel power, quantity, tilt, orientation and factor affect calculations.</td>
+                </tr>
+                <tr>
+                  <td>The map does not load</td>
+                  <td>The map needs internet to download OpenStreetMap tiles. The last saved location is still available.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 12. Glossary -->
+        <section id="glosario">
+          <h2>
+            <span class="lang-es">12. Glosario</span>
+            <span class="lang-en">12. Glossary</span>
+          </h2>
+          <div class="lang-es">
+            <table>
+              <thead>
+                <tr>
+                  <th>Término</th>
+                  <th>Definición</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Wp / kWp</td>
+                  <td>Vatios pico (o kilovatios pico): potencia nominal de los paneles solares en condiciones estándar.</td>
+                </tr>
+                <tr>
+                  <td>kWh</td>
+                  <td>Kilovatio-hora: unidad de energía. Un panel de 1 kW produciendo a plena potencia durante 1 hora genera 1 kWh.</td>
+                </tr>
+                <tr>
+                  <td>Irradiancia</td>
+                  <td>Potencia de radiación solar por unidad de área, en W/m². La irradiancia inclinada corresponde al plano de los paneles.</td>
+                </tr>
+                <tr>
+                  <td>Azimut</td>
+                  <td>Orientación horizontal de los paneles: 0° Norte, 90° Este, 180° Sur, 270° Oeste.</td>
+                </tr>
+                <tr>
+                  <td>Inclinación</td>
+                  <td>Ángulo de los paneles respecto al plano horizontal. 0° es horizontal y 90° es vertical.</td>
+                </tr>
+                <tr>
+                  <td>Factor de rendimiento</td>
+                  <td>Fracción de la energía teórica que realmente se aprovecha tras pérdidas (cables, inversor, temperatura, suciedad).</td>
+                </tr>
+                <tr>
+                  <td>Excedente</td>
+                  <td>Energía producida que no puede almacenarse porque la batería ya está llena.</td>
+                </tr>
+                <tr>
+                  <td>PWA</td>
+                  <td>Progressive Web App: aplicación web que se instala y funciona sin conexión.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="lang-en">
+            <table>
+              <thead>
+                <tr>
+                  <th>Term</th>
+                  <th>Definition</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Wp / kWp</td>
+                  <td>Peak watts (or peak kilowatts): nominal power of solar panels under standard conditions.</td>
+                </tr>
+                <tr>
+                  <td>kWh</td>
+                  <td>Kilowatt-hour: unit of energy. A 1 kW panel running at full power for 1 hour generates 1 kWh.</td>
+                </tr>
+                <tr>
+                  <td>Irradiance</td>
+                  <td>Solar radiation power per unit area, in W/m². Tilted irradiance refers to the panel plane.</td>
+                </tr>
+                <tr>
+                  <td>Azimuth</td>
+                  <td>Horizontal orientation of the panels: 0° North, 90° East, 180° South, 270° West.</td>
+                </tr>
+                <tr>
+                  <td>Tilt</td>
+                  <td>Angle of the panels relative to horizontal. 0° is horizontal and 90° is vertical.</td>
+                </tr>
+                <tr>
+                  <td>Performance factor</td>
+                  <td>Fraction of theoretical energy actually used after losses (wiring, inverter, temperature, soiling).</td>
+                </tr>
+                <tr>
+                  <td>Surplus</td>
+                  <td>Produced energy that cannot be stored because the battery is already full.</td>
+                </tr>
+                <tr>
+                  <td>PWA</td>
+                  <td>Progressive Web App: a web application that can be installed and works offline.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="footer">
+      <span class="lang-es">
+        PLADEN — Planificador diario de energía solar. Manual disponible sin conexión.
+        <a href="../index.html">Volver a la aplicación</a>.
+      </span>
+      <span class="lang-en">
+        PLADEN — Daily solar energy planner. Manual available offline.
+        <a href="../index.html">Back to the application</a>.
+      </span>
+    </footer>
+
+    <script>
+      function setLang(lang) {
+        const normalized = lang === 'en' ? 'en' : 'es';
+        document.body.setAttribute('data-lang', normalized);
+        document.documentElement.setAttribute('lang', normalized);
+        document.title = normalized === 'en'
+          ? 'PLADEN - User manual'
+          : 'PLADEN - Manual de usuario';
+        document.getElementById('btnEs').classList.toggle('active', normalized === 'es');
+        document.getElementById('btnEn').classList.toggle('active', normalized === 'en');
+        try {
+          localStorage.setItem('pladen_manual_lang', normalized);
+        } catch (error) {
+          // Ignorar si localStorage no está disponible
+        }
+      }
+
+      try {
+        const saved = localStorage.getItem('pladen_manual_lang');
+        if (saved === 'en' || saved === 'es') {
+          setLang(saved);
+        } else if (!navigator.language || !navigator.language.toLowerCase().startsWith('es')) {
+          setLang('en');
+        }
+      } catch (error) {
+        // Usar español por defecto
+      }
+    </script>
+  </body>
+</html>

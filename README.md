@@ -13,6 +13,8 @@ La aplicación está publicada en GitHub Pages:
 
 **https://arguss-learn.github.io/pladen/**
 
+📖 **Manual de usuario (ES/EN):** [docs/manual.html](docs/manual.html) · [versión publicada](https://arguss-learn.github.io/pladen/docs/manual.html)
+
 Cómo usarla:
 
 1. Abre el enlace en un navegador moderno (Chrome, Edge, Firefox o Safari).
@@ -26,7 +28,8 @@ Si haces cambios en el repositorio, el workflow de GitHub Actions (`.github/work
 
 - Pronóstico de irradiancia solar actual y 2 días siguientes
 - Simulación de carga de baterías (porcentaje de carga final y excedente estimados)
-- Configuración de paneles: tipo, cantidad, inclinación, orientación con brújula y factor de rendimiento
+- Configuración de paneles: potencia (W), cantidad, inclinación, orientación con brújula y factor de rendimiento
+- Manual de usuario bilingüe (ES/EN) con ejemplos y capturas
 - Gráficos interactivos: energía acumulada, energía por intervalo (15 min) y producción fotovoltaica
 - Métricas de energía solar recibida y estimada según la configuración FV
 - Guardado automático de la configuración (IndexedDB + localStorage)
@@ -79,6 +82,8 @@ The application is published on GitHub Pages:
 
 **https://arguss-learn.github.io/pladen/**
 
+📖 **User manual (ES/EN):** [docs/manual.html](docs/manual.html) · [published version](https://arguss-learn.github.io/pladen/docs/manual.html)
+
 How to use it:
 
 1. Open the link in a modern browser (Chrome, Edge, Firefox or Safari).
@@ -92,7 +97,8 @@ Changes pushed to the repository are automatically deployed to that URL by the G
 
 - Current solar irradiance forecast and the next 2 days
 - Battery charging simulation (estimated final charge percentage and surplus energy)
-- Panel configuration: type, quantity, tilt, orientation with compass and performance factor
+- Panel configuration: power (W), quantity, tilt, orientation with compass and performance factor
+- Bilingual user manual (ES/EN) with examples and screenshots
 - Interactive charts: accumulated energy, energy per 15-minute interval and PV production
 - Received and estimated solar energy metrics based on the PV configuration
 - Automatic configuration saving (IndexedDB + localStorage)

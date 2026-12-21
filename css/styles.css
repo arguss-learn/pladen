@@ -93,7 +93,7 @@ body {
   margin-bottom: 20px;
 }
 
-.btn-toggle, .btn-location {
+.btn-toggle, .btn-location, .btn-manual {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -104,6 +104,7 @@ body {
   font-weight: 500;
   cursor: pointer;
   transition: all 0.3s ease;
+  text-decoration: none;
 }
 
 .btn-toggle {
@@ -119,13 +120,13 @@ body {
   background-color: #1557b0;
 }
 
-.btn-location {
+.btn-location, .btn-manual {
   background-color: white;
   color: var(--text-color);
   border: 1px solid var(--border-color);
 }
 
-.btn-location:hover {
+.btn-location:hover, .btn-manual:hover {
   background-color: var(--light-color);
 }
 
