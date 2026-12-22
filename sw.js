@@ -1,5 +1,6 @@
-const CACHE_NAME = 'pladen-v37';
-const API_CACHE_NAME = 'pladen-api-v1';
+const CACHE_NAME = 'pladen-v38';
+const API_CACHE_NAME = 'pladen-api-v2';
+const API_NETWORK_TIMEOUT_MS = 5000;
 const STATIC_CACHE_URLS = [
   './',
   './index.html',
@@ -68,6 +69,14 @@ self.addEventListener('activate', event => {
   );
 });
 
+// Petición de API con límite de tiempo para no dejar la UI esperando
+function fetchApiWithTimeout(request) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), API_NETWORK_TIMEOUT_MS);
+  return fetch(request, { signal: controller.signal, cache: 'no-store' })
+    .finally(() => clearTimeout(timer));
+}
+
 // Interceptar peticiones de red
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
@@ -77,24 +86,31 @@ self.addEventListener('fetch', event => {
     return;
   }
   
-  // Si es una petición a API meteorológica
+  // Si es una petición a API meteorológica: red primero, caché como respaldo
   if (url.hostname === 'api.open-meteo.com' || url.hostname === 'api.weatherapi.com') {
     event.respondWith(
-      caches.match(event.request)
-        .then(response => {
-          // Si hay en caché, devolverlo
-          if (response) {
-            return response;
+      (async () => {
+        try {
+          const networkResponse = await fetchApiWithTimeout(event.request);
+          if (networkResponse && networkResponse.ok) {
+            try {
+              const cache = await caches.open(API_CACHE_NAME);
+              await cache.put(event.request, networkResponse.clone());
+            } catch (cacheError) {
+              // Si falla el caché, la respuesta de red sigue siendo válida
+            }
+            return networkResponse;
           }
-          
-          // Si no, hacer petición a red y guardar en caché
-          return fetch(event.request).then(networkResponse => {
-            return caches.open(API_CACHE_NAME).then(cache => {
-              cache.put(event.request, networkResponse.clone());
-              return networkResponse;
-            });
-          });
-        })
+          const cached = await caches.match(event.request);
+          return cached || networkResponse;
+        } catch (error) {
+          const cached = await caches.match(event.request);
+          if (cached) {
+            return cached;
+          }
+          throw error;
+        }
+      })()
     );
   } 
   // Para peticiones estáticas

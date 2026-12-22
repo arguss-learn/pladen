@@ -24,6 +24,8 @@ class WeatherService {
     this.updateInterval = 15 * 60 * 1000; // 15 minutos
     this.isRunning = false;
     this.firstUpdate = true; // Indicador de primera actualización
+    this.lastAttemptedServices = [];
+    this.sourceMeta = new WeakMap(); // Metadatos de depuración por respuesta procesada
 
     // Caché con expiración dinámica según calidad de datos
     this.cache = null;
@@ -182,10 +184,28 @@ class WeatherService {
       }
     }
     
-    // Probar servicios en orden de prioridad
+    // Servicios realmente disponibles: los que requieren API key solo si está configurada
+    const availableServices = [];
     for (const service of this.services) {
       if (!service.enabled) continue;
-      
+      if (service.requiresApiKey) {
+        let apiKey = null;
+        try {
+          apiKey = await PLADEN.getApiKey(service.name);
+        } catch (error) {
+          logger.warn('WeatherService', `No se pudo leer API key de ${service.name}`, error);
+        }
+        if (!apiKey) {
+          logger.info('WeatherService', `${service.name} omitido: API key no configurada`);
+          continue;
+        }
+      }
+      availableServices.push(service);
+    }
+    this.lastAttemptedServices = availableServices.map(service => service.name);
+    
+    // Probar servicios en orden de prioridad
+    for (const service of availableServices) {
       try {
         logger.debug('WeatherService', `Intentando obtener datos de ${service.name}`, location);
         
@@ -205,7 +225,11 @@ class WeatherService {
         }
         
         if (data) {
-          logger.warn('WeatherService', `Datos inválidos de ${service.name}; probando siguiente servicio`);
+          logger.warn(
+            'WeatherService',
+            `Datos inválidos de ${service.name}; probando siguiente servicio`,
+            this.describeValidationFailure(data)
+          );
         }
       } catch (error) {
         logger.warn('WeatherService', `Error en ${service.name}`, error);
@@ -214,6 +238,30 @@ class WeatherService {
     }
     
     throw new Error('Todos los servicios meteorológicos fallaron');
+  }
+
+  // Detalle de una respuesta que no pasa la validación (para diagnóstico)
+  describeValidationFailure(data) {
+    if (!data) return { reason: 'respuesta vacía' };
+    const expectedDays = {
+      today: new Date().toDateString(),
+      tomorrow: this.getTomorrowDateString(),
+      afterTomorrow: this.getAfterTomorrowDateString()
+    };
+    const failedDays = Object.keys(expectedDays).filter(key => {
+      const day = data[key];
+      if (!day || !Array.isArray(day.hourly) || day.hourly.length === 0) return true;
+      return !day.hourly.some(h =>
+        Number.isFinite(h.irradiance) &&
+        h.irradiance >= this.validRanges.irradiance.min &&
+        h.irradiance <= this.validRanges.irradiance.max
+      );
+    });
+    return {
+      failedDays,
+      expectedDays,
+      sourceMeta: this.sourceMeta.get(data) || null
+    };
   }
 
   // Tiempo de caché dinámico: mejor calidad -> mayor vigencia
@@ -273,7 +321,7 @@ class WeatherService {
     
     for (let attempt = 1; attempt <= this.retry.attempts; attempt++) {
       try {
-        const response = await fetch(url, options);
+        const response = await fetch(url, { cache: 'no-store', ...options });
         if (!response.ok) {
           const err = new Error(`HTTP error! status: ${response.status}`);
           err.status = response.status;
@@ -408,6 +456,12 @@ class WeatherService {
       afterTomorrow: buildDay(this.getAfterTomorrowDateString()),
       timestamp: now.toISOString()
     };
+    this.sourceMeta.set(forecast, {
+      source: 'open-meteo',
+      first: Array.isArray(hourly.time) ? hourly.time[0] : null,
+      last: Array.isArray(hourly.time) ? hourly.time[hourly.time.length - 1] : null,
+      days: Object.keys(dailyData)
+    });
     
     return forecast;
   }
@@ -443,7 +497,7 @@ class WeatherService {
     
     const pvSettings = this.getPvSettings();
     
-    return {
+    const result = {
       location: {
         lat: location.lat,
         lon: location.lon,
@@ -456,6 +510,14 @@ class WeatherService {
       afterTomorrow,
       timestamp: now.toISOString()
     };
+    const rawDays = Array.isArray(forecast)
+      ? forecast.map(day => (day && day.date) || null)
+      : [];
+    this.sourceMeta.set(result, {
+      source: 'weatherapi',
+      days: rawDays
+    });
+    return result;
   }
 
   // Agrupar datos por día
@@ -694,10 +756,13 @@ class WeatherService {
     } catch (error) {
       logger.error('WeatherService', 'Error al actualizar datos meteorológicos', error);
       
-      // Aviso proactivo: ambos servicios fallaron
-      const enabledCount = this.services.filter(s => s.enabled).length;
+      // Aviso proactivo con los servicios realmente intentados
+      const attempted = Array.isArray(this.lastAttemptedServices) ? this.lastAttemptedServices : [];
+      const detail = attempted.length > 0
+        ? `fallaron: ${attempted.join(', ')}`
+        : 'no hay servicios meteorológicos disponibles';
       PLADEN.showAlert(
-        `No se pudieron actualizar los datos meteorológicos: fallaron los ${enabledCount} servicios disponibles`,
+        `No se pudieron actualizar los datos meteorológicos (${detail})`,
         'error'
       );
       
