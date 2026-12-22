@@ -115,11 +115,7 @@
             role="tablist"
             aria-label="Vista del gráfico"
           >
-            <button
-              type="button"
-              class="chart-view-btn active"
-              data-view="pv"
-            >
+            <button type="button" class="chart-view-btn active" data-view="pv">
               Producción FV
             </button>
             <button type="button" class="chart-view-btn" data-view="irradiance">
@@ -410,10 +406,6 @@
                 <span id="tomorrowSunHours">0</span>
               </p>
               <p>
-                <strong>Producción máxima:</strong>
-                <span id="tomorrowMaxProduction">0.0 kWh</span>
-              </p>
-              <p>
                 <strong>Producción estimada:</strong>
                 <span id="tomorrowTotalProduction">0.0 kWh</span>
               </p>
@@ -423,10 +415,6 @@
             <div class="forecast-summary">
               <p>
                 <strong>Horas de sol:</strong> <span id="afterSunHours">0</span>
-              </p>
-              <p>
-                <strong>Producción máxima:</strong>
-                <span id="afterMaxProduction">0.0 kWh</span>
               </p>
               <p>
                 <strong>Producción estimada:</strong>
@@ -450,7 +438,12 @@
     >
       <div class="menu-header">
         <h3 id="appMenuTitle">Menú</h3>
-        <button id="closeMenu" class="close-modal" type="button" aria-label="Cerrar menú">
+        <button
+          id="closeMenu"
+          class="close-modal"
+          type="button"
+          aria-label="Cerrar menú"
+        >
           &times;
         </button>
       </div>
@@ -470,7 +463,11 @@
           <span class="menu-icon" aria-hidden="true">🔌</span>
           <span>Compatibilidad panel–cargador solar</span>
         </a>
-        <a href="docs/manual-compatibilidad.html" class="menu-item" role="menuitem">
+        <a
+          href="docs/manual-compatibilidad.html"
+          class="menu-item"
+          role="menuitem"
+        >
           <span class="menu-icon" aria-hidden="true">📘</span>
           <span>Manual de compatibilidad</span>
         </a>
@@ -494,7 +491,12 @@
       <div class="modal-content about-content">
         <div class="modal-header">
           <h3 id="aboutTitle">Acerca de PLADEN</h3>
-          <button class="close-modal" type="button" data-close-about aria-label="Cerrar">
+          <button
+            class="close-modal"
+            type="button"
+            data-close-about
+            aria-label="Cerrar"
+          >
             &times;
           </button>
         </div>
@@ -504,15 +506,18 @@
             Versión <span id="appVersion">1.1.0</span>
           </p>
           <p>
-            Aplicación web instalable (PWA) para planificar el uso diario de energía solar,
-            simular la carga de la batería y consultar la compatibilidad de paneles con
-            cargadores solares portátiles.
+            Aplicación web instalable (PWA) para planificar el uso diario de
+            energía solar, simular la carga de la batería y consultar la
+            compatibilidad de paneles con cargadores solares portátiles.
           </p>
 
           <h4>Enlaces</h4>
           <ul class="about-links">
             <li>
-              <a href="https://github.com/arguss-learn/pladen" target="_blank" rel="noopener noreferrer"
+              <a
+                href="https://github.com/arguss-learn/pladen"
+                target="_blank"
+                rel="noopener noreferrer"
                 >Repositorio en GitHub</a
               >
             </li>
@@ -535,15 +540,16 @@
 
           <h4>Privacidad</h4>
           <p>
-            Los datos se guardan solo en este navegador (IndexedDB y localStorage). No hay
-            registro de usuarios ni se requiere API key. Las consultas meteorológicas se
-            envían directamente a Open-Meteo.
+            Los datos se guardan solo en este navegador (IndexedDB y
+            localStorage). No hay registro de usuarios ni se requiere API key.
+            Las consultas meteorológicas se envían directamente a Open-Meteo.
           </p>
 
           <h4>Aviso</h4>
           <p class="about-warning">
-            Los cálculos son estimaciones orientativas. Prevalece siempre el manual del
-            fabricante del cargador solar, el panel, la batería y el inversor.
+            Los cálculos son estimaciones orientativas. Prevalece siempre el
+            manual del fabricante del cargador solar, el panel, la batería y el
+            inversor.
           </p>
         </div>
       </div>
