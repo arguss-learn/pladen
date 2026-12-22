@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Compatibilidad panel–estación portátil - PLADEN</title>
+    <meta
+      name="description"
+      content="Herramienta para comprobar la compatibilidad de un panel o arreglo solar con la entrada solar de una estación de energía portátil."
+    />
+    <meta name="theme-color" content="#1a73e8" />
+    <link rel="icon" type="image/png" href="../assets/icons/icon-192x192.png" />
+    <link rel="manifest" href="../manifest.json" />
+    <link rel="stylesheet" href="../css/compat.css" />
+  </head>
+  <body>
+    <div class="compat-app">
+      <header class="compat-header">
+        <div class="compat-header-text">
+          <h1>Compatibilidad panel–estación portátil</h1>
+          <p>
+            Verifica si un panel o arreglo solar puede conectarse de forma segura a la
+            entrada solar de una estación de energía portátil.
+          </p>
+        </div>
+        <a class="btn-back" href="../index.html">← Volver a PLADEN</a>
+      </header>
+
+      <main class="compat-layout">
+        <form id="compatForm" class="compat-form" novalidate>
+          <!-- Estación -->
+          <section class="card" aria-labelledby="stationTitle">
+            <h2 id="stationTitle">1. Estación portátil</h2>
+            <p class="hint">
+              Copia estos valores de la etiqueta o del manual de tu estación.
+            </p>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="station-vpvMax">Vpv máx (V) *</label>
+                <input id="station-vpvMax" name="vpvMax" type="number" step="0.1" min="0" required />
+                <p class="field-error" data-error-for="station-vpvMax"></p>
+              </div>
+              <div class="field">
+                <label for="station-vpvMin">Vpv mín / tensión de arranque (V) *</label>
+                <input id="station-vpvMin" name="vpvMin" type="number" step="0.1" min="0" required />
+                <p class="field-error" data-error-for="station-vpvMin"></p>
+              </div>
+              <div class="field">
+                <label for="station-vmpptMax">Vmppt máx (V) <span class="optional">opcional</span></label>
+                <input id="station-vmpptMax" name="vmpptMax" type="number" step="0.1" min="0" />
+                <p class="field-error" data-error-for="station-vmpptMax"></p>
+              </div>
+              <div class="field">
+                <label for="station-ipvMax">Ipv máx (A) *</label>
+                <input id="station-ipvMax" name="ipvMax" type="number" step="0.1" min="0" required />
+                <p class="field-error" data-error-for="station-ipvMax"></p>
+              </div>
+              <div class="field">
+                <label for="station-ppvMax">Ppv máx (W) *</label>
+                <input id="station-ppvMax" name="ppvMax" type="number" step="1" min="0" required />
+                <p class="field-error" data-error-for="station-ppvMax"></p>
+              </div>
+              <div class="field">
+                <label for="station-controllerType">Tipo de controlador *</label>
+                <select id="station-controllerType" name="controllerType">
+                  <option value="mppt">MPPT</option>
+                  <option value="pwm">PWM</option>
+                </select>
+                <p class="field-error" data-error-for="station-controllerType"></p>
+              </div>
+              <div class="field">
+                <label for="station-currentPolicy">Política de corriente *</label>
+                <select id="station-currentPolicy" name="currentPolicy">
+                  <option value="imp">No exceder Imp</option>
+                  <option value="isc">No exceder Isc</option>
+                  <option value="limit">MPPT limita la corriente</option>
+                </select>
+                <p class="field-error" data-error-for="station-currentPolicy"></p>
+              </div>
+              <div class="field">
+                <label for="station-kVoltage">Margen de tensión recomendado k_V *</label>
+                <select id="station-kVoltage" name="kVoltage">
+                  <option value="1.10">1.10</option>
+                  <option value="1.15">1.15</option>
+                </select>
+                <p class="field-error" data-error-for="station-kVoltage"></p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Panel -->
+          <section class="card" aria-labelledby="panelTitle">
+            <h2 id="panelTitle">2. Panel solar (unidad)</h2>
+            <p class="hint">
+              Valores de la etiqueta del panel (STC). Los coeficientes se expresan en %/°C y
+              suelen ser negativos para tensión.
+            </p>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="panel-voc">Voc (V) *</label>
+                <input id="panel-voc" name="voc" type="number" step="0.01" min="0" required />
+                <p class="field-error" data-error-for="panel-voc"></p>
+              </div>
+              <div class="field">
+                <label for="panel-vmp">Vmp (V) *</label>
+                <input id="panel-vmp" name="vmp" type="number" step="0.01" min="0" required />
+                <p class="field-error" data-error-for="panel-vmp"></p>
+              </div>
+              <div class="field">
+                <label for="panel-isc">Isc (A) *</label>
+                <input id="panel-isc" name="isc" type="number" step="0.01" min="0" required />
+                <p class="field-error" data-error-for="panel-isc"></p>
+              </div>
+              <div class="field">
+                <label for="panel-imp">Imp (A) *</label>
+                <input id="panel-imp" name="imp" type="number" step="0.01" min="0" required />
+                <p class="field-error" data-error-for="panel-imp"></p>
+              </div>
+              <div class="field">
+                <label for="panel-pnom">Potencia nominal Pnom (W) *</label>
+                <input id="panel-pnom" name="pnom" type="number" step="0.1" min="0" required />
+                <p class="field-error" data-error-for="panel-pnom"></p>
+              </div>
+              <div class="field">
+                <label for="panel-tmin">Temperatura mínima (Tmin, °C) *</label>
+                <input id="panel-tmin" name="tmin" type="number" step="0.1" min="-60" max="60" required />
+                <p class="field-error" data-error-for="panel-tmin"></p>
+              </div>
+              <div class="field">
+                <label for="panel-tmaxAmbient">Temperatura ambiente máxima (°C)</label>
+                <input id="panel-tmaxAmbient" name="tmaxAmbient" type="number" step="0.1" min="-40" max="70" />
+                <p class="field-error" data-error-for="panel-tmaxAmbient"></p>
+              </div>
+              <div class="field">
+                <label for="panel-tmaxCell">Temperatura máxima de célula (°C) <span class="optional">opcional</span></label>
+                <input id="panel-tmaxCell" name="tmaxCell" type="number" step="0.1" min="-40" max="120" />
+                <p class="field-error" data-error-for="panel-tmaxCell"></p>
+              </div>
+              <div class="field">
+                <label for="panel-alphaVoc">αVoc (%/°C) *</label>
+                <input id="panel-alphaVoc" name="alphaVoc" type="number" step="0.01" min="-5" max="5" required />
+                <p class="field-error" data-error-for="panel-alphaVoc"></p>
+              </div>
+              <div class="field">
+                <label for="panel-alphaVmp">αVmp (%/°C) *</label>
+                <input id="panel-alphaVmp" name="alphaVmp" type="number" step="0.01" min="-5" max="5" required />
+                <p class="field-error" data-error-for="panel-alphaVmp"></p>
+              </div>
+              <div class="field">
+                <label for="panel-alphaIsc">αIsc (%/°C) *</label>
+                <input id="panel-alphaIsc" name="alphaIsc" type="number" step="0.01" min="-5" max="5" required />
+                <p class="field-error" data-error-for="panel-alphaIsc"></p>
+              </div>
+              <div class="field">
+                <label for="panel-alphaImp">αImp (%/°C) *</label>
+                <input id="panel-alphaImp" name="alphaImp" type="number" step="0.01" min="-5" max="5" required />
+                <p class="field-error" data-error-for="panel-alphaImp"></p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Arreglo -->
+          <section class="card" aria-labelledby="arrayTitle">
+            <h2 id="arrayTitle">3. Arreglo solar</h2>
+            <div class="field-grid">
+              <div class="field">
+                <label for="array-ns">Paneles en serie (Ns) *</label>
+                <input id="array-ns" name="ns" type="number" step="1" min="1" max="200" required />
+                <p class="field-error" data-error-for="array-ns"></p>
+              </div>
+              <div class="field">
+                <label for="array-np">Paneles en paralelo (Np) *</label>
+                <input id="array-np" name="np" type="number" step="1" min="1" max="200" required />
+                <p class="field-error" data-error-for="array-np"></p>
+              </div>
+              <div class="field">
+                <label for="array-etaSys">Rendimiento estimado del sistema η_sys (0.80–0.90) *</label>
+                <input id="array-etaSys" name="etaSys" type="number" step="0.01" min="0.1" max="1" required />
+                <p class="field-error" data-error-for="array-etaSys"></p>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" id="importPladen" class="btn-secondary">
+                Importar panel y cantidad desde PLADEN
+              </button>
+              <button type="button" id="resetForm" class="btn-secondary">
+                Restablecer ejemplo
+              </button>
+            </div>
+            <p id="importHint" class="hint" role="status" aria-live="polite"></p>
+          </section>
+
+          <p id="formError" class="form-error" role="alert"></p>
+        </form>
+
+        <!-- Resultados -->
+        <section id="resultPanel" class="result-panel" aria-live="polite" hidden>
+          <div id="statusCard" class="status-card">
+            <div class="status-badge" id="statusBadge">VERDE</div>
+            <div class="status-text">
+              <h2 id="statusTitle">Compatible</h2>
+              <p id="statusSummary"></p>
+            </div>
+          </div>
+
+          <div class="result-grid">
+            <div class="metric-card">
+              <span class="metric-label">Voc del arreglo en frío</span>
+              <strong id="metricVocCold">--</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Vmp del arreglo en caliente</span>
+              <strong id="metricVmpHot">--</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Corriente efectiva I_ef</span>
+              <strong id="metricIef">--</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Potencia de carga estimada</span>
+              <strong id="metricCharge">--</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Potencia del arreglo P_arr</span>
+              <strong id="metricParr">--</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Utilización de potencia U_P</span>
+              <strong id="metricUP">--</strong>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Verificaciones</h2>
+            <div class="table-wrap">
+              <table class="checks-table">
+                <thead>
+                  <tr>
+                    <th>Criterio</th>
+                    <th>Valor</th>
+                    <th>Límite</th>
+                    <th>Resultado</th>
+                  </tr>
+                </thead>
+                <tbody id="checksBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Valores calculados</h2>
+            <dl id="valuesList" class="values-list"></dl>
+          </div>
+
+          <div class="card">
+            <h2>Notas</h2>
+            <ul id="notesList" class="notes-list"></ul>
+          </div>
+
+          <div class="warning-box" role="note">
+            <strong>Aviso:</strong> esta herramienta es orientativa. Prevalece siempre el manual
+            del fabricante de la estación portátil y del panel solar. Si hay dudas sobre
+            tensión máxima, corriente o polaridad, consulta el manual o a un técnico.
+          </div>
+        </section>
+      </main>
+
+      <footer class="compat-footer">
+        <p>
+          PLADEN · Herramienta de compatibilidad ·
+          <a href="../docs/manual.html">Manual</a> ·
+          <a href="../index.html">Inicio</a>
+        </p>
+      </footer>
+    </div>
+
+    <script src="../js/panels.js"></script>
+    <script src="../js/compat-calc.js"></script>
+    <script src="../js/compat.js"></script>
+  </body>
+</html>

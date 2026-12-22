@@ -1,5 +1,7 @@
 // Aplicación principal PLADEN
 
+const APP_VERSION = '1.1.0';
+
 class PLADENApp {
   constructor() {
     this.isRunning = false;
@@ -147,10 +149,13 @@ class PLADENApp {
     
     // Modal de ubicación
     const locationModal = document.getElementById('locationModal');
-    const closeModalBtns = document.querySelectorAll('.close-modal');
+    const closeModalBtns = locationModal.querySelectorAll('.close-modal');
     closeModalBtns.forEach(btn => {
       btn.addEventListener('click', () => this.closeModal(locationModal));
     });
+    
+    // Menú principal y Acerca de
+    this.setupMenu();
     
     // Botón de confirmar ubicación
     const confirmLocationBtn = document.getElementById('confirmLocation');
@@ -240,6 +245,103 @@ class PLADENApp {
 
   closeModal(modal) {
     modal.classList.remove('active');
+  }
+
+  // Configurar menú lateral y modal Acerca de
+  setupMenu() {
+    const menuBtn = document.getElementById('menuBtn');
+    const appMenu = document.getElementById('appMenu');
+    const menuOverlay = document.getElementById('menuOverlay');
+    const closeMenuBtn = document.getElementById('closeMenu');
+    const aboutBtn = document.getElementById('aboutBtn');
+    const aboutModal = document.getElementById('aboutModal');
+    if (!menuBtn || !appMenu || !menuOverlay) return;
+
+    const versionEl = document.getElementById('appVersion');
+    if (versionEl) versionEl.textContent = APP_VERSION;
+
+    const getMenuFocusables = () => Array.from(
+      appMenu.querySelectorAll('a[href], button:not([disabled])')
+    );
+
+    this.openMenu = () => {
+      appMenu.hidden = false;
+      menuOverlay.hidden = false;
+      menuBtn.setAttribute('aria-expanded', 'true');
+      document.body.classList.add('menu-open');
+      const focusables = getMenuFocusables();
+      if (closeMenuBtn) closeMenuBtn.focus();
+      else if (focusables.length) focusables[0].focus();
+    };
+
+    this.closeMenu = (restoreFocus = true) => {
+      if (appMenu.hidden) return;
+      appMenu.hidden = true;
+      menuOverlay.hidden = true;
+      menuBtn.setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('menu-open');
+      if (restoreFocus) menuBtn.focus();
+    };
+
+    const openAbout = () => {
+      this.closeMenu(false);
+      if (!aboutModal) return;
+      aboutModal.classList.add('active');
+      const closeBtn = aboutModal.querySelector('[data-close-about]');
+      if (closeBtn) closeBtn.focus();
+    };
+
+    const closeAbout = () => {
+      if (!aboutModal) return;
+      aboutModal.classList.remove('active');
+      menuBtn.focus();
+    };
+
+    menuBtn.addEventListener('click', () => {
+      if (appMenu.hidden) this.openMenu();
+      else this.closeMenu();
+    });
+    menuOverlay.addEventListener('click', () => this.closeMenu());
+    if (closeMenuBtn) {
+      closeMenuBtn.addEventListener('click', () => this.closeMenu());
+    }
+    aboutBtn.addEventListener('click', openAbout);
+    if (aboutModal) {
+      const closeAboutBtn = aboutModal.querySelector('[data-close-about]');
+      if (closeAboutBtn) closeAboutBtn.addEventListener('click', closeAbout);
+      aboutModal.addEventListener('click', (event) => {
+        if (event.target === aboutModal) closeAbout();
+      });
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        if (!appMenu.hidden) {
+          this.closeMenu();
+          event.preventDefault();
+          return;
+        }
+        if (aboutModal && aboutModal.classList.contains('active')) {
+          closeAbout();
+          event.preventDefault();
+        }
+        return;
+      }
+      // Mantener el foco dentro del menú abierto con Tab
+      if (event.key === 'Tab' && !appMenu.hidden) {
+        const focusables = getMenuFocusables();
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          last.focus();
+          event.preventDefault();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          first.focus();
+          event.preventDefault();
+        }
+      }
+    });
   }
 
   // Obtener coordenadas GPS si están disponibles y dentro de Cuba

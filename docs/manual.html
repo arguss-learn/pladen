@@ -408,6 +408,7 @@
             <li><a href="#ejemplos">Ejemplos de uso</a></li>
             <li><a href="#problemas">Solución de problemas</a></li>
             <li><a href="#glosario">Glosario</a></li>
+            <li><a href="#compatibilidad">Compatibilidad con estaciones portátiles</a></li>
           </ol>
         </div>
         <div class="lang-en">
@@ -425,6 +426,7 @@
             <li><a href="#ejemplos">Usage examples</a></li>
             <li><a href="#problemas">Troubleshooting</a></li>
             <li><a href="#glosario">Glossary</a></li>
+            <li><a href="#compatibilidad">Portable station compatibility</a></li>
           </ol>
         </div>
       </aside>
@@ -1441,6 +1443,77 @@
                 </tr>
               </tbody>
             </table>
+          </div>
+        </section>
+
+        <!-- 13. Compatibility tool -->
+        <section id="compatibilidad">
+          <h2>
+            <span class="lang-es">13. Menú y compatibilidad con estaciones portátiles</span>
+            <span class="lang-en">13. Menu and portable station compatibility</span>
+          </h2>
+          <div class="lang-es">
+            <p>
+              El botón <strong>Menú</strong> de la barra de controles abre un panel lateral con
+              accesos a Inicio, Manual, la herramienta de compatibilidad y
+              <strong>Acerca de PLADEN</strong> (versión, enlaces, fuentes de datos y privacidad).
+              Se cierra con <code>Esc</code>, con el botón <code>×</code> o tocando fuera.
+            </p>
+            <p>
+              La herramienta
+              <a href="../tools/compatibilidad.html">Compatibilidad panel–estación portátil</a>
+              compara un panel o arreglo solar con la entrada solar de una estación portátil:
+            </p>
+            <ul>
+              <li>Introduce los datos de la estación: <code>Vpv máx</code>, <code>Vpv mín</code>, <code>Vmppt máx</code> (opcional), <code>Ipv máx</code>, <code>Ppv máx</code>, tipo de controlador y política de corriente.</li>
+              <li>Introduce los datos del panel: <code>Voc</code>, <code>Vmp</code>, <code>Isc</code>, <code>Imp</code>, <code>Pnom</code>, coeficientes de temperatura y temperaturas mínima y máxima.</li>
+              <li>Indica <code>Ns</code> (serie), <code>Np</code> (paralelo) y <code>η_sys</code>. El botón <strong>Importar panel y cantidad desde PLADEN</strong> usa la configuración guardada en este navegador.</li>
+            </ul>
+            <p>
+              El resultado muestra un semáforo <strong>VERDE</strong> (compatible),
+              <strong>AMARILLO</strong> (compatible con condiciones: margen bajo, recorte de
+              corriente o potencia, o arreglo pequeño) o <strong>ROJO</strong> (no compatible:
+              supera la tensión máxima, el límite de corriente duro o <code>Vmppt máx</code>),
+              junto con las verificaciones, valores calculados y notas.
+            </p>
+            <div class="warning">
+              <p>
+                La herramienta es orientativa. Prevalece siempre el manual del fabricante de la
+                estación y del panel. Si hay dudas sobre tensión, corriente o polaridad, consulta
+                el manual o a un técnico.
+              </p>
+            </div>
+          </div>
+          <div class="lang-en">
+            <p>
+              The <strong>Menu</strong> button in the control bar opens a side panel with links to
+              Home, Manual, the compatibility tool and <strong>About PLADEN</strong> (version, links,
+              data sources and privacy). Close it with <code>Esc</code>, the <code>×</code> button
+              or by clicking outside.
+            </p>
+            <p>
+              The
+              <a href="../tools/compatibilidad.html">Panel–portable station compatibility</a> tool
+              compares a solar panel or array with the solar input of a portable power station:
+            </p>
+            <ul>
+              <li>Enter station data: <code>Vpv max</code>, <code>Vpv min</code>, <code>Vmppt max</code> (optional), <code>Ipv max</code>, <code>Ppv max</code>, controller type and current policy.</li>
+              <li>Enter panel data: <code>Voc</code>, <code>Vmp</code>, <code>Isc</code>, <code>Imp</code>, <code>Pnom</code>, temperature coefficients and minimum/maximum temperatures.</li>
+              <li>Set <code>Ns</code> (series), <code>Np</code> (parallel) and <code>η_sys</code>. The <strong>Import panel and quantity from PLADEN</strong> button uses the configuration saved in this browser.</li>
+            </ul>
+            <p>
+              The result shows a <strong>GREEN</strong> (compatible), <strong>YELLOW</strong>
+              (compatible with conditions: low voltage margin, current or power clipping, or a small
+              array) or <strong>RED</strong> (not compatible: exceeds maximum voltage, hard current
+              limit or <code>Vmppt max</code>) light, with checks, calculated values and notes.
+            </p>
+            <div class="warning">
+              <p>
+                This tool is for guidance only. Always follow the manufacturer manual for the
+                station and the panel. If unsure about voltage, current or polarity, check the
+                manual or consult a technician.
+              </p>
+            </div>
           </div>
         </section>
       </main>

@@ -69,6 +69,17 @@
           <span class="btn-icon">📖</span>
           <span class="btn-text">Manual</span>
         </a>
+        <button
+          id="menuBtn"
+          class="btn-menu"
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="appMenu"
+        >
+          <span class="btn-icon" aria-hidden="true">☰</span>
+          <span class="btn-text">Menú</span>
+        </button>
       </div>
 
       <!-- Alertas -->
@@ -427,6 +438,113 @@
               </p>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menú lateral -->
+    <div id="menuOverlay" class="menu-overlay" hidden></div>
+    <aside
+      id="appMenu"
+      class="app-menu"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="appMenuTitle"
+      hidden
+    >
+      <div class="menu-header">
+        <h3 id="appMenuTitle">Menú</h3>
+        <button id="closeMenu" class="close-modal" type="button" aria-label="Cerrar menú">
+          &times;
+        </button>
+      </div>
+      <nav class="menu-nav" aria-label="Menú principal">
+        <p class="menu-group-title">Navegación</p>
+        <a href="index.html" class="menu-item" role="menuitem">
+          <span class="menu-icon" aria-hidden="true">🏠</span>
+          <span>Inicio</span>
+        </a>
+        <a href="docs/manual.html" class="menu-item" role="menuitem">
+          <span class="menu-icon" aria-hidden="true">📖</span>
+          <span>Manual</span>
+        </a>
+
+        <p class="menu-group-title">Herramientas</p>
+        <a href="tools/compatibilidad.html" class="menu-item" role="menuitem">
+          <span class="menu-icon" aria-hidden="true">🔌</span>
+          <span>Compatibilidad panel–estación portátil</span>
+        </a>
+
+        <p class="menu-group-title">Información</p>
+        <button type="button" id="aboutBtn" class="menu-item" role="menuitem">
+          <span class="menu-icon" aria-hidden="true">ℹ️</span>
+          <span>Acerca de PLADEN</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Modal Acerca de -->
+    <div
+      id="aboutModal"
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="aboutTitle"
+    >
+      <div class="modal-content about-content">
+        <div class="modal-header">
+          <h3 id="aboutTitle">Acerca de PLADEN</h3>
+          <button class="close-modal" type="button" data-close-about aria-label="Cerrar">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body about-body">
+          <p class="about-version">
+            <strong>PLADEN</strong> - Planificador diario de energía solar<br />
+            Versión <span id="appVersion">1.1.0</span>
+          </p>
+          <p>
+            Aplicación web instalable (PWA) para planificar el uso diario de energía solar,
+            simular la carga de la batería y consultar la compatibilidad de paneles con
+            estaciones de energía portátiles.
+          </p>
+
+          <h4>Enlaces</h4>
+          <ul class="about-links">
+            <li>
+              <a href="https://github.com/arguss-learn/pladen" target="_blank" rel="noopener noreferrer"
+                >Repositorio en GitHub</a
+              >
+            </li>
+            <li><a href="docs/manual.html">Manual de usuario (ES/EN)</a></li>
+            <li>
+              <a
+                href="https://github.com/arguss-learn/pladen/blob/main/LICENSE"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Licencia MIT</a
+              >
+            </li>
+          </ul>
+
+          <h4>Fuentes de datos</h4>
+          <ul>
+            <li>Open-Meteo: pronóstico e irradiancia solar inclinada.</li>
+            <li>Leaflet y OpenStreetMap: selección de ubicación en el mapa.</li>
+          </ul>
+
+          <h4>Privacidad</h4>
+          <p>
+            Los datos se guardan solo en este navegador (IndexedDB y localStorage). No hay
+            registro de usuarios ni se requiere API key. Las consultas meteorológicas se
+            envían directamente a Open-Meteo.
+          </p>
+
+          <h4>Aviso</h4>
+          <p class="about-warning">
+            Los cálculos son estimaciones orientativas. Prevalece siempre el manual del
+            fabricante de la estación, el panel, la batería y el inversor.
+          </p>
         </div>
       </div>
     </div>
