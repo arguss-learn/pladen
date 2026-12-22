@@ -384,6 +384,11 @@
           <span class="lang-es">Volver a la app</span>
           <span class="lang-en">Back to app</span>
         </a>
+        <a class="btn" href="manual-compatibilidad.html">
+          <span aria-hidden="true">🔌</span>
+          <span class="lang-es">Manual de compatibilidad</span>
+          <span class="lang-en">Compatibility manual</span>
+        </a>
         <div class="lang-toggle" role="group" aria-label="Idioma / Language">
           <button type="button" id="btnEs" class="active" onclick="setLang('es')">ES</button>
           <button type="button" id="btnEn" onclick="setLang('en')">EN</button>
@@ -408,7 +413,8 @@
             <li><a href="#ejemplos">Ejemplos de uso</a></li>
             <li><a href="#problemas">Solución de problemas</a></li>
             <li><a href="#glosario">Glosario</a></li>
-            <li><a href="#compatibilidad">Compatibilidad con estaciones portátiles</a></li>
+            <li><a href="#compatibilidad">Compatibilidad con cargadores solares</a></li>
+            <li><a href="manual-compatibilidad.html">Manual de la herramienta de compatibilidad</a></li>
           </ol>
         </div>
         <div class="lang-en">
@@ -427,6 +433,7 @@
             <li><a href="#problemas">Troubleshooting</a></li>
             <li><a href="#glosario">Glossary</a></li>
             <li><a href="#compatibilidad">Portable station compatibility</a></li>
+            <li><a href="manual-compatibilidad.html">Compatibility tool manual</a></li>
           </ol>
         </div>
       </aside>
@@ -1449,7 +1456,7 @@
         <!-- 13. Compatibility tool -->
         <section id="compatibilidad">
           <h2>
-            <span class="lang-es">13. Menú y compatibilidad con estaciones portátiles</span>
+            <span class="lang-es">13. Menú y compatibilidad con cargadores solares</span>
             <span class="lang-en">13. Menu and portable station compatibility</span>
           </h2>
           <div class="lang-es">
@@ -1461,11 +1468,11 @@
             </p>
             <p>
               La herramienta
-              <a href="../tools/compatibilidad.html">Compatibilidad panel–estación portátil</a>
-              compara un panel o arreglo solar con la entrada solar de una estación portátil:
+              <a href="../tools/compatibilidad.html">Compatibilidad panel–cargador solar</a>
+              compara un panel o arreglo solar con la entrada solar de un cargador solar:
             </p>
             <ul>
-              <li>Introduce los datos de la estación: <code>Vpv máx</code>, <code>Vpv mín</code>, <code>Vmppt máx</code> (opcional), <code>Ipv máx</code>, <code>Ppv máx</code>, tipo de controlador y política de corriente.</li>
+              <li>Introduce los datos del cargador solar: <code>Vpv máx</code>, <code>Vpv mín</code>, <code>Vmppt máx</code> (opcional), <code>Ipv máx</code>, <code>Ppv máx</code>, tipo de controlador y política de corriente.</li>
               <li>Introduce los datos del panel: <code>Voc</code>, <code>Vmp</code>, <code>Isc</code>, <code>Imp</code>, <code>Pnom</code>, coeficientes de temperatura y temperaturas mínima y máxima.</li>
               <li>Indica <code>Ns</code> (serie), <code>Np</code> (paralelo) y <code>η_sys</code>. El botón <strong>Importar panel y cantidad desde PLADEN</strong> usa la configuración guardada en este navegador.</li>
             </ul>
@@ -1478,9 +1485,16 @@
             </p>
             <div class="warning">
               <p>
-                La herramienta es orientativa. Prevalece siempre el manual del fabricante de la
-                estación y del panel. Si hay dudas sobre tensión, corriente o polaridad, consulta
-                el manual o a un técnico.
+                La herramienta es orientativa. Prevalece siempre el manual del fabricante del
+                cargador solar y del panel. Si hay dudas sobre tensión, corriente o polaridad,
+                consulta el manual o a un técnico.
+              </p>
+            </div>
+            <div class="tip">
+              <p>
+                Consulta el
+                <a href="manual-compatibilidad.html">manual de la herramienta de compatibilidad</a>
+                para ver fórmulas, criterios del semáforo, ejemplos y solución de errores.
               </p>
             </div>
           </div>
@@ -1512,6 +1526,13 @@
                 This tool is for guidance only. Always follow the manufacturer manual for the
                 station and the panel. If unsure about voltage, current or polarity, check the
                 manual or consult a technician.
+              </p>
+            </div>
+            <div class="tip">
+              <p>
+                See the
+                <a href="manual-compatibilidad.html">compatibility tool manual</a>
+                for formulas, traffic-light criteria, worked examples and troubleshooting.
               </p>
             </div>
           </div>

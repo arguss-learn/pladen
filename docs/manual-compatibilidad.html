@@ -1,0 +1,1414 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PLADEN - Manual de la herramienta de compatibilidad</title>
+    <meta
+      name="description"
+      content="Manual bilingüe de la herramienta de compatibilidad entre paneles solares y cargadores solares portátiles de PLADEN."
+    />
+    <link rel="icon" type="image/png" href="../assets/icons/icon-192x192.png" />
+    <style>
+      :root {
+        --primary: #1a73e8;
+        --primary-dark: #1557b0;
+        --green: #34a853;
+        --red: #ea4335;
+        --orange: #ff9800;
+        --text: #202124;
+        --text-secondary: #5f6368;
+        --border: #dadce0;
+        --bg: #f1f3f4;
+        --card: #ffffff;
+        --shadow: 0 1px 3px rgba(60, 64, 67, 0.2), 0 4px 8px rgba(60, 64, 67, 0.1);
+        --radius: 10px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        line-height: 1.6;
+        color: var(--text);
+        background: var(--bg);
+      }
+
+      body[data-lang="es"] .lang-en,
+      body[data-lang="en"] .lang-es {
+        display: none !important;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 24px;
+        background: var(--card);
+        border-bottom: 1px solid var(--border);
+        box-shadow: 0 1px 2px rgba(60, 64, 67, 0.1);
+      }
+
+      .topbar h1 {
+        margin: 0;
+        font-size: 20px;
+        color: var(--primary);
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .btn:hover {
+        background: var(--bg);
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+
+      .btn-primary:hover {
+        background: var(--primary-dark);
+      }
+
+      .lang-toggle {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      .lang-toggle button {
+        padding: 8px 14px;
+        border: none;
+        background: var(--card);
+        color: var(--text-secondary);
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .lang-toggle button.active {
+        background: var(--primary);
+        color: #fff;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        gap: 24px;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      .toc {
+        position: sticky;
+        top: 82px;
+        align-self: start;
+        background: var(--card);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 16px;
+      }
+
+      .toc h2 {
+        margin: 0 0 10px;
+        font-size: 15px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-secondary);
+      }
+
+      .toc ol {
+        margin: 0;
+        padding-left: 20px;
+        font-size: 14px;
+      }
+
+      .toc li {
+        margin-bottom: 4px;
+      }
+
+      .toc a {
+        color: var(--primary);
+        text-decoration: none;
+      }
+
+      .toc a:hover {
+        text-decoration: underline;
+      }
+
+      main {
+        min-width: 0;
+      }
+
+      section {
+        background: var(--card);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 24px;
+        margin-bottom: 20px;
+      }
+
+      section h2 {
+        margin-top: 0;
+        font-size: 22px;
+        color: var(--primary);
+      }
+
+      section h3 {
+        margin: 20px 0 8px;
+        font-size: 17px;
+      }
+
+      p,
+      li {
+        max-width: 78ch;
+      }
+
+      ul,
+      ol {
+        padding-left: 22px;
+      }
+
+      code {
+        background: #e8f0fe;
+        color: #174ea6;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 0.92em;
+      }
+
+      pre {
+        background: #f8f9fa;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      pre code {
+        background: transparent;
+        color: var(--text);
+        padding: 0;
+      }
+
+      figure {
+        margin: 16px 0 20px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+        background: #fff;
+      }
+
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      figcaption {
+        padding: 10px 14px;
+        font-size: 13px;
+        color: var(--text-secondary);
+        border-top: 1px solid var(--border);
+        background: #fafafa;
+      }
+
+      .note,
+      .tip,
+      .warning {
+        border-left: 4px solid var(--primary);
+        background: #e8f0fe;
+        padding: 12px 14px;
+        border-radius: 6px;
+        margin: 14px 0;
+      }
+
+      .tip {
+        border-color: var(--green);
+        background: #e6f4ea;
+      }
+
+      .warning {
+        border-color: var(--red);
+        background: #fce8e6;
+      }
+
+      .note p,
+      .tip p,
+      .warning p {
+        margin: 0;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 12px 0 18px;
+        font-size: 14px;
+      }
+
+      th,
+      td {
+        border: 1px solid var(--border);
+        padding: 8px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        background: #f8f9fa;
+      }
+
+      .example {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 16px 18px;
+        margin: 16px 0;
+        background: #fafafa;
+      }
+
+      .example h3 {
+        margin-top: 0;
+      }
+
+      .status-pill {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #fff;
+        background: var(--green);
+      }
+
+      .status-pill.yellow {
+        background: #e37400;
+      }
+
+      .status-pill.red {
+        background: var(--red);
+      }
+
+      .steps li {
+        margin-bottom: 6px;
+      }
+
+      .footer {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 0 24px 32px;
+        color: var(--text-secondary);
+        font-size: 13px;
+      }
+
+      .footer a {
+        color: var(--primary);
+      }
+
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+          padding: 16px;
+        }
+
+        .toc {
+          position: static;
+        }
+
+        section {
+          padding: 18px;
+        }
+
+        .topbar {
+          padding: 10px 16px;
+        }
+      }
+
+      @media print {
+        .topbar,
+        .toc {
+          display: none !important;
+        }
+
+        .layout {
+          display: block;
+          padding: 0;
+        }
+
+        section {
+          box-shadow: none;
+          border: 1px solid #ccc;
+          page-break-inside: avoid;
+        }
+
+        body {
+          background: #fff;
+        }
+      }
+    </style>
+  </head>
+  <body data-lang="es">
+    <header class="topbar">
+      <h1>
+        <span class="lang-es">PLADEN - Manual de la herramienta de compatibilidad</span>
+        <span class="lang-en">PLADEN - Compatibility tool manual</span>
+      </h1>
+      <div class="topbar-actions">
+        <a class="btn btn-primary" href="../tools/compatibilidad.html">
+          <span aria-hidden="true">←</span>
+          <span class="lang-es">Volver a la herramienta</span>
+          <span class="lang-en">Back to the tool</span>
+        </a>
+        <a class="btn" href="manual.html">
+          <span aria-hidden="true">📖</span>
+          <span class="lang-es">Manual principal</span>
+          <span class="lang-en">Main manual</span>
+        </a>
+        <div class="lang-toggle" role="group" aria-label="Idioma / Language">
+          <button type="button" id="btnEs" class="active" onclick="setLang('es')">ES</button>
+          <button type="button" id="btnEn" onclick="setLang('en')">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="toc">
+        <div class="lang-es">
+          <h2>Contenido</h2>
+          <ol>
+            <li><a href="#intro">Qué hace la herramienta</a></li>
+            <li><a href="#acceso">Acceso e interfaz</a></li>
+            <li><a href="#estacion">Datos del cargador solar</a></li>
+            <li><a href="#panel">Datos del panel y del arreglo</a></li>
+            <li><a href="#calculos">Cálculos</a></li>
+            <li><a href="#reglas">Reglas y semáforo</a></li>
+            <li><a href="#ejemplos">Ejemplos prácticos</a></li>
+            <li><a href="#importar">Importar desde PLADEN</a></li>
+            <li><a href="#errores">Validación y errores frecuentes</a></li>
+            <li><a href="#privacidad">Persistencia y privacidad</a></li>
+            <li><a href="#limites">Limitaciones y seguridad</a></li>
+          </ol>
+        </div>
+        <div class="lang-en">
+          <h2>Contents</h2>
+          <ol>
+            <li><a href="#intro">What the tool does</a></li>
+            <li><a href="#acceso">Access and interface</a></li>
+            <li><a href="#estacion">Station data</a></li>
+            <li><a href="#panel">Panel and array data</a></li>
+            <li><a href="#calculos">Calculations</a></li>
+            <li><a href="#reglas">Rules and traffic light</a></li>
+            <li><a href="#ejemplos">Worked examples</a></li>
+            <li><a href="#importar">Import from PLADEN</a></li>
+            <li><a href="#errores">Validation and common errors</a></li>
+            <li><a href="#privacidad">Persistence and privacy</a></li>
+            <li><a href="#limites">Limitations and safety</a></li>
+          </ol>
+        </div>
+      </aside>
+
+      <main>
+        <!-- 1. Intro -->
+        <section id="intro">
+          <h2>
+            <span class="lang-es">1. Qué hace la herramienta</span>
+            <span class="lang-en">1. What the tool does</span>
+          </h2>
+          <div class="lang-es">
+            <p>
+              La herramienta de compatibilidad compara un panel solar o un arreglo de paneles
+              con la entrada solar de un cargador solar portátil. Comprueba la tensión
+              máxima en frío, la ventana de operación del MPPT, la corriente de entrada y la
+              potencia, y muestra un resultado con semáforo:
+              <strong>VERDE</strong>, <strong>AMARILLO</strong> o <strong>ROJO</strong>.
+            </p>
+            <p>
+              Está pensada para cargadores solares portátiles con entrada solar propia (por ejemplo,
+              equipos con controlador MPPT o PWM integrado). No sustituye el manual del
+              fabricante ni el diseño de una instalación fija.
+            </p>
+            <div class="tip">
+              <p>
+                La herramienta funciona sin conexión una vez visitada y no requiere registro
+                ni API key.
+              </p>
+            </div>
+          </div>
+          <div class="lang-en">
+            <p>
+              The compatibility tool compares a solar panel or array with the solar input of a
+              portable power station. It checks the maximum cold voltage, the MPPT operating
+              window, input current and power, and shows a traffic-light result:
+              <strong>GREEN</strong>, <strong>YELLOW</strong> or <strong>RED</strong>.
+            </p>
+            <p>
+              It is intended for portable stations with their own solar input (for example,
+              units with an integrated MPPT or PWM controller). It does not replace the
+              manufacturer manual or the design of a fixed installation.
+            </p>
+            <div class="tip">
+              <p>
+                The tool works offline once visited and requires no sign-up or API key.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Access and interface -->
+        <section id="acceso">
+          <h2>
+            <span class="lang-es">2. Acceso e interfaz</span>
+            <span class="lang-en">2. Access and interface</span>
+          </h2>
+          <div class="lang-es">
+            <ol class="steps">
+              <li>Abre PLADEN y pulsa el botón <strong>Menú</strong> (☰).</li>
+              <li>Entra en <strong>Herramientas → Compatibilidad panel–cargador solar</strong>.</li>
+              <li>
+                También puedes abrirla desde el <a href="../tools/compatibilidad.html">enlace directo</a>,
+                desde el menú de la aplicación o desde el manual principal.
+              </li>
+            </ol>
+            <p>
+              La página tiene dos columnas: a la izquierda el formulario de entrada
+              (cargador solar, panel y arreglo) y a la derecha los resultados. En pantallas pequeñas
+              se apilan. Los resultados se recalculan automáticamente al cambiar cualquier
+              campo válido; si hay un error, se ocultan hasta corregirlo.
+            </p>
+            <figure>
+              <img
+                src="img/manual/compatibilidad-herramienta.png"
+                alt="Captura de la herramienta de compatibilidad con semáforo verde, verificaciones y valores calculados"
+                loading="lazy"
+              />
+              <figcaption>
+                Herramienta de compatibilidad con un ejemplo compatible (semáforo verde).
+              </figcaption>
+            </figure>
+          </div>
+          <div class="lang-en">
+            <ol class="steps">
+              <li>Open PLADEN and press the <strong>Menu</strong> button (☰).</li>
+              <li>Go to <strong>Tools → Panel–portable station compatibility</strong>.</li>
+              <li>
+                You can also open it from the <a href="../tools/compatibilidad.html">direct link</a>,
+                from the application menu or from the main manual.
+              </li>
+            </ol>
+            <p>
+              The page has two columns: the input form (station, panel and array) on the left
+              and the results on the right. On small screens they stack. Results recalculate
+              automatically when any valid field changes; if there is an error, they are hidden
+              until it is fixed.
+            </p>
+            <figure>
+              <img
+                src="img/manual/compatibilidad-herramienta.png"
+                alt="Screenshot of the compatibility tool with a green light, checks and calculated values"
+                loading="lazy"
+              />
+              <figcaption>
+                Compatibility tool with a compatible example (green light).
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- 3. Station data -->
+        <section id="estacion">
+          <h2>
+            <span class="lang-es">3. Datos del cargador solar portátil</span>
+            <span class="lang-en">3. Portable station data</span>
+          </h2>
+          <div class="lang-es">
+            <p>
+              Copia los valores de la etiqueta de la entrada solar o del manual del cargador solar.
+              Si un límite no aparece en el manual, no lo inventes: consulta al fabricante.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Campo</th>
+                  <th>Significado</th>
+                  <th>Obligatorio</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>Vpv máx</code></td>
+                  <td>Tensión máxima absoluta de entrada solar (V). Límite duro.</td>
+                  <td>Sí</td>
+                </tr>
+                <tr>
+                  <td><code>Vpv mín</code></td>
+                  <td>Tensión mínima de arranque u operación del MPPT (V).</td>
+                  <td>Sí</td>
+                </tr>
+                <tr>
+                  <td><code>Vmppt máx</code></td>
+                  <td>Tensión máxima de seguimiento MPPT (V), si el manual la indica.</td>
+                  <td>No</td>
+                </tr>
+                <tr>
+                  <td><code>Ipv máx</code></td>
+                  <td>Corriente máxima de entrada solar (A).</td>
+                  <td>Sí</td>
+                </tr>
+                <tr>
+                  <td><code>Ppv máx</code></td>
+                  <td>Potencia solar máxima que aprovecha el cargador solar (W).</td>
+                  <td>Sí</td>
+                </tr>
+                <tr>
+                  <td>Tipo de controlador</td>
+                  <td>MPPT o PWM.</td>
+                  <td>Sí</td>
+                </tr>
+                <tr>
+                  <td>Política de corriente</td>
+                  <td>
+                    <code>No exceder Imp</code>: <code>Imp</code> en caliente no puede superar
+                    <code>Ipv máx</code> (límite duro).<br />
+                    <code>No exceder Isc</code>: <code>Isc</code> en caliente no puede superar
+                    <code>Ipv máx</code> (límite duro).<br />
+                    <code>MPPT limita la corriente</code>: si se supera <code>Ipv máx</code>, se
+                    recorta y se avisa en amarillo.
+                  </td>
+                  <td>Sí</td>
+                </tr>
+                <tr>
+                  <td>Margen <code>k_V</code></td>
+                  <td>
+                    Factor de seguridad de tensión recomendado: <code>1.10</code> o
+                    <code>1.15</code>. Se compara con <code>Vpv máx / Voc frío</code>.
+                  </td>
+                  <td>Sí</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="note">
+              <p>
+                Si eliges PWM, la herramienta lo indica en las notas: el acoplamiento de tensión
+                con la batería es distinto y la ventana MPPT no aplica igual. Verifica el manual
+                del cargador solar.
+              </p>
+            </div>
+          </div>
+          <div class="lang-en">
+            <p>
+              Copy the values from the solar input label or the station manual. If a limit does
+              not appear in the manual, do not guess: ask the manufacturer.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Meaning</th>
+                  <th>Required</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>Vpv max</code></td>
+                  <td>Absolute maximum solar input voltage (V). Hard limit.</td>
+                  <td>Yes</td>
+                </tr>
+                <tr>
+                  <td><code>Vpv min</code></td>
+                  <td>Minimum MPPT start-up or operating voltage (V).</td>
+                  <td>Yes</td>
+                </tr>
+                <tr>
+                  <td><code>Vmppt max</code></td>
+                  <td>Maximum MPPT tracking voltage (V), if stated in the manual.</td>
+                  <td>No</td>
+                </tr>
+                <tr>
+                  <td><code>Ipv max</code></td>
+                  <td>Maximum solar input current (A).</td>
+                  <td>Yes</td>
+                </tr>
+                <tr>
+                  <td><code>Ppv max</code></td>
+                  <td>Maximum solar power the station can use (W).</td>
+                  <td>Yes</td>
+                </tr>
+                <tr>
+                  <td>Controller type</td>
+                  <td>MPPT or PWM.</td>
+                  <td>Yes</td>
+                </tr>
+                <tr>
+                  <td>Current policy</td>
+                  <td>
+                    <code>Do not exceed Imp</code>: hot <code>Imp</code> must not exceed
+                    <code>Ipv max</code> (hard limit).<br />
+                    <code>Do not exceed Isc</code>: hot <code>Isc</code> must not exceed
+                    <code>Ipv max</code> (hard limit).<br />
+                    <code>MPPT limits current</code>: if <code>Ipv max</code> is exceeded, it is
+                    clipped and flagged in yellow.
+                  </td>
+                  <td>Yes</td>
+                </tr>
+                <tr>
+                  <td>Margin <code>k_V</code></td>
+                  <td>
+                    Recommended voltage safety factor: <code>1.10</code> or <code>1.15</code>.
+                    Compared with <code>Vpv max / cold Voc</code>.
+                  </td>
+                  <td>Yes</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="note">
+              <p>
+                If you choose PWM, the tool notes it: battery voltage matching is different and
+                the MPPT window does not apply in the same way. Check the station manual.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Panel and array data -->
+        <section id="panel">
+          <h2>
+            <span class="lang-es">4. Datos del panel y del arreglo</span>
+            <span class="lang-en">4. Panel and array data</span>
+          </h2>
+          <div class="lang-es">
+            <p>
+              Usa los valores de la etiqueta del panel en condiciones estándar (STC). Los
+              coeficientes de temperatura se expresan en <code>%/°C</code>; para tensión suelen
+              ser negativos.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Campo</th>
+                  <th>Significado</th>
+                  <th>Valor típico</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>Voc</code></td><td>Tensión de circuito abierto (V).</td><td>Etiqueta del panel</td></tr>
+                <tr><td><code>Vmp</code></td><td>Tensión en el punto de máxima potencia (V).</td><td>Etiqueta del panel</td></tr>
+                <tr><td><code>Isc</code></td><td>Corriente de cortocircuito (A).</td><td>Etiqueta del panel</td></tr>
+                <tr><td><code>Imp</code></td><td>Corriente en el punto de máxima potencia (A).</td><td>Etiqueta del panel</td></tr>
+                <tr><td><code>Pnom</code></td><td>Potencia nominal del panel (W).</td><td>Etiqueta del panel</td></tr>
+                <tr><td><code>αVoc</code></td><td>Coeficiente de temperatura de Voc.</td><td>-0.30 %/°C</td></tr>
+                <tr><td><code>αVmp</code></td><td>Coeficiente de temperatura de Vmp.</td><td>-0.40 %/°C</td></tr>
+                <tr><td><code>αIsc</code></td><td>Coeficiente de temperatura de Isc.</td><td>+0.05 %/°C</td></tr>
+                <tr><td><code>αImp</code></td><td>Coeficiente de temperatura de Imp.</td><td>+0.05 %/°C</td></tr>
+                <tr><td><code>Tmin</code></td><td>Temperatura mínima prevista (ambiente o célula fría), °C.</td><td>Según el clima local</td></tr>
+                <tr><td><code>Tmax_amb</code></td><td>Temperatura ambiente máxima (°C).</td><td>Según el clima local</td></tr>
+                <tr><td><code>Tmax_cel</code></td><td>Temperatura máxima de célula (°C). Opcional; si se indica, sustituye a <code>Tmax_amb + 25 °C</code>.</td><td>Opcional</td></tr>
+                <tr><td><code>Ns</code></td><td>Paneles en serie.</td><td>1</td></tr>
+                <tr><td><code>Np</code></td><td>Paneles en paralelo.</td><td>1</td></tr>
+                <tr><td><code>η_sys</code></td><td>Rendimiento estimado del sistema (0.80–0.90).</td><td>0.85</td></tr>
+              </tbody>
+            </table>
+            <div class="note">
+              <p>
+                Si no conoces <code>Tmax_cel</code>, deja el campo vacío e indica
+                <code>Tmax_amb</code>: la herramienta estima la célula en caliente como
+                <code>Tmax_amb + 25 °C</code>. Debes indicar al menos uno de los dos.
+              </p>
+            </div>
+          </div>
+          <div class="lang-en">
+            <p>
+              Use the panel label values under standard test conditions (STC). Temperature
+              coefficients are expressed in <code>%/°C</code>; for voltage they are usually
+              negative.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Meaning</th>
+                  <th>Typical value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>Voc</code></td><td>Open-circuit voltage (V).</td><td>Panel label</td></tr>
+                <tr><td><code>Vmp</code></td><td>Voltage at maximum power point (V).</td><td>Panel label</td></tr>
+                <tr><td><code>Isc</code></td><td>Short-circuit current (A).</td><td>Panel label</td></tr>
+                <tr><td><code>Imp</code></td><td>Current at maximum power point (A).</td><td>Panel label</td></tr>
+                <tr><td><code>Pnom</code></td><td>Panel nominal power (W).</td><td>Panel label</td></tr>
+                <tr><td><code>αVoc</code></td><td>Voc temperature coefficient.</td><td>-0.30 %/°C</td></tr>
+                <tr><td><code>αVmp</code></td><td>Vmp temperature coefficient.</td><td>-0.40 %/°C</td></tr>
+                <tr><td><code>αIsc</code></td><td>Isc temperature coefficient.</td><td>+0.05 %/°C</td></tr>
+                <tr><td><code>αImp</code></td><td>Imp temperature coefficient.</td><td>+0.05 %/°C</td></tr>
+                <tr><td><code>Tmin</code></td><td>Minimum expected temperature (ambient or cold cell), °C.</td><td>Local climate</td></tr>
+                <tr><td><code>Tmax_amb</code></td><td>Maximum ambient temperature (°C).</td><td>Local climate</td></tr>
+                <tr><td><code>Tmax_cell</code></td><td>Maximum cell temperature (°C). Optional; if provided, replaces <code>Tmax_amb + 25 °C</code>.</td><td>Optional</td></tr>
+                <tr><td><code>Ns</code></td><td>Panels in series.</td><td>1</td></tr>
+                <tr><td><code>Np</code></td><td>Panels in parallel.</td><td>1</td></tr>
+                <tr><td><code>η_sys</code></td><td>Estimated system efficiency (0.80–0.90).</td><td>0.85</td></tr>
+              </tbody>
+            </table>
+            <div class="note">
+              <p>
+                If you do not know <code>Tmax_cell</code>, leave it empty and enter
+                <code>Tmax_amb</code>: the tool estimates the hot cell as
+                <code>Tmax_amb + 25 °C</code>. At least one of the two must be provided.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Calculations -->
+        <section id="calculos">
+          <h2>
+            <span class="lang-es">5. Cálculos</span>
+            <span class="lang-en">5. Calculations</span>
+          </h2>
+          <div class="lang-es">
+            <p>La herramienta aplica estas fórmulas para cada panel y luego escala el arreglo:</p>
+            <pre><code>Voc_frío = Voc · (1 + αVoc/100 · (Tmin - 25))
+Vmp_cal  = Vmp · (1 + αVmp/100 · (Tcal - 25))
+Isc_cal  = Isc · (1 + αIsc/100 · (Tcal - 25))
+Imp_cal  = Imp · (1 + αImp/100 · (Tcal - 25))
+
+Tcal = Tmax_cel  (si se indica)
+Tcal = Tmax_amb + 25 °C  (en caso contrario)
+
+Voc_arr_frío = Voc_frío · Ns
+Vmp_arr_cal  = Vmp_cal · Ns
+Isc_arr_cal  = Isc_cal · Np
+Imp_arr_cal  = Imp_cal · Np
+P_arr        = Pnom · Ns · Np</code></pre>
+            <p>Con los valores del arreglo se obtienen los indicadores de compatibilidad:</p>
+            <pre><code>M_V    = Vpv_máx / Voc_arr_frío
+I_ef   = min(Imp_arr_cal, Ipv_máx)
+P_ef   = min(P_arr, Ppv_máx, Vmp_arr_cal · I_ef)
+P_carga_est ≈ η_sys · P_ef
+U_P    = min(P_arr, Ppv_máx) / P_arr</code></pre>
+            <ul>
+              <li><code>M_V</code> es el margen de tensión en frío; debe ser al menos <code>k_V</code>.</li>
+              <li><code>I_ef</code> es la corriente efectiva limitada por la entrada del cargador solar.</li>
+              <li><code>P_ef</code> es la potencia efectiva antes de aplicar <code>η_sys</code>.</li>
+              <li><code>U_P</code> indica qué fracción de la potencia nominal del arreglo aprovecha el cargador solar; si <code>P_arr &gt; Ppv_máx</code>, hay excedente recortado.</li>
+            </ul>
+          </div>
+          <div class="lang-en">
+            <p>The tool applies these formulas to each panel and then scales the array:</p>
+            <pre><code>Voc_cold = Voc · (1 + αVoc/100 · (Tmin - 25))
+Vmp_hot  = Vmp · (1 + αVmp/100 · (Thot - 25))
+Isc_hot  = Isc · (1 + αIsc/100 · (Thot - 25))
+Imp_hot  = Imp · (1 + αImp/100 · (Thot - 25))
+
+Thot = Tmax_cell  (if provided)
+Thot = Tmax_amb + 25 °C  (otherwise)
+
+Voc_arr_cold = Voc_cold · Ns
+Vmp_arr_hot  = Vmp_hot · Ns
+Isc_arr_hot  = Isc_hot · Np
+Imp_arr_hot  = Imp_hot · Np
+P_arr        = Pnom · Ns · Np</code></pre>
+            <p>The array values give the compatibility indicators:</p>
+            <pre><code>M_V    = Vpv_max / Voc_arr_cold
+I_ef   = min(Imp_arr_hot, Ipv_max)
+P_ef   = min(P_arr, Ppv_max, Vmp_arr_hot · I_ef)
+P_charge_est ≈ η_sys · P_ef
+U_P    = min(P_arr, Ppv_max) / P_arr</code></pre>
+            <ul>
+              <li><code>M_V</code> is the cold voltage margin; it must be at least <code>k_V</code>.</li>
+              <li><code>I_ef</code> is the effective current limited by the station input.</li>
+              <li><code>P_ef</code> is the effective power before applying <code>η_sys</code>.</li>
+              <li><code>U_P</code> is the fraction of nominal array power used by the station; if <code>P_arr &gt; Ppv_max</code>, excess power is clipped.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- 6. Rules and traffic light -->
+        <section id="reglas">
+          <h2>
+            <span class="lang-es">6. Reglas y semáforo</span>
+            <span class="lang-en">6. Rules and traffic light</span>
+          </h2>
+          <div class="lang-es">
+            <table>
+              <thead>
+                <tr>
+                  <th>Regla</th>
+                  <th>Criterio</th>
+                  <th>Efecto</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Tensión máxima en frío</td>
+                  <td><code>Voc_arr_frío ≤ Vpv máx</code></td>
+                  <td>Si se supera: <strong>ROJO</strong>. Es un límite duro.</td>
+                </tr>
+                <tr>
+                  <td>Margen de tensión</td>
+                  <td><code>M_V ≥ k_V</code></td>
+                  <td>Si no se cumple pero no supera <code>Vpv máx</code>: <strong>AMARILLO</strong>.</td>
+                </tr>
+                <tr>
+                  <td>Ventana MPPT inferior</td>
+                  <td><code>Vmp_arr_cal ≥ Vpv mín</code></td>
+                  <td>Si está por debajo: <strong>AMARILLO</strong> (el MPPT puede no arrancar o rendir menos).</td>
+                </tr>
+                <tr>
+                  <td>Ventana MPPT superior</td>
+                  <td><code>Vmp_arr_cal ≤ Vmppt máx</code>, si está definido</td>
+                  <td>Si se supera: <strong>ROJO</strong>.</td>
+                </tr>
+                <tr>
+                  <td>Corriente (política dura)</td>
+                  <td>
+                    <code>Imp_arr_cal ≤ Ipv máx</code> o <code>Isc_arr_cal ≤ Ipv máx</code>,
+                    según la política elegida
+                  </td>
+                  <td>Si se supera: <strong>ROJO</strong>.</td>
+                </tr>
+                <tr>
+                  <td>Corriente (MPPT limita)</td>
+                  <td><code>Imp_arr_cal ≤ Ipv máx</code></td>
+                  <td>Si se supera: <strong>AMARILLO</strong>; se recorta <code>I_ef</code> y se avisa.</td>
+                </tr>
+                <tr>
+                  <td>Potencia</td>
+                  <td><code>P_arr ≤ Ppv máx</code></td>
+                  <td>Si se supera: <strong>AMARILLO</strong> (no es fallo; se recorta el excedente y se informa <code>U_P</code>).</td>
+                </tr>
+                <tr>
+                  <td>Arreglo pequeño</td>
+                  <td><code>P_arr &lt; 50 % de Ppv máx</code></td>
+                  <td><strong>AMARILLO</strong> por carga más lenta.</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              El resultado es <strong>ROJO</strong> si falla cualquier regla dura;
+              <strong>AMARILLO</strong> si no hay fallos duros pero hay al menos una advertencia;
+              <strong>VERDE</strong> si todas las comprobaciones se cumplen.
+            </p>
+            <div class="warning">
+              <p>
+                El semáforo es una ayuda de decisión. Si el manual del cargador solar prohíbe una
+                combinación o da un límite distinto, prevalece el manual.
+              </p>
+            </div>
+          </div>
+          <div class="lang-en">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Criterion</th>
+                  <th>Effect</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Maximum cold voltage</td>
+                  <td><code>Voc_arr_cold ≤ Vpv max</code></td>
+                  <td>If exceeded: <strong>RED</strong>. Hard limit.</td>
+                </tr>
+                <tr>
+                  <td>Voltage margin</td>
+                  <td><code>M_V ≥ k_V</code></td>
+                  <td>If not met but below <code>Vpv max</code>: <strong>YELLOW</strong>.</td>
+                </tr>
+                <tr>
+                  <td>Lower MPPT window</td>
+                  <td><code>Vmp_arr_hot ≥ Vpv min</code></td>
+                  <td>If below: <strong>YELLOW</strong> (MPPT may not start or may produce less).</td>
+                </tr>
+                <tr>
+                  <td>Upper MPPT window</td>
+                  <td><code>Vmp_arr_hot ≤ Vmppt max</code>, if defined</td>
+                  <td>If exceeded: <strong>RED</strong>.</td>
+                </tr>
+                <tr>
+                  <td>Current (hard policy)</td>
+                  <td>
+                    <code>Imp_arr_hot ≤ Ipv max</code> or <code>Isc_arr_hot ≤ Ipv max</code>,
+                    depending on the selected policy
+                  </td>
+                  <td>If exceeded: <strong>RED</strong>.</td>
+                </tr>
+                <tr>
+                  <td>Current (MPPT limits)</td>
+                  <td><code>Imp_arr_hot ≤ Ipv max</code></td>
+                  <td>If exceeded: <strong>YELLOW</strong>; <code>I_ef</code> is clipped and a note is shown.</td>
+                </tr>
+                <tr>
+                  <td>Power</td>
+                  <td><code>P_arr ≤ Ppv max</code></td>
+                  <td>If exceeded: <strong>YELLOW</strong> (not a failure; excess is clipped and <code>U_P</code> is reported).</td>
+                </tr>
+                <tr>
+                  <td>Small array</td>
+                  <td><code>P_arr &lt; 50 % of Ppv max</code></td>
+                  <td><strong>YELLOW</strong> for slower charging.</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              The result is <strong>RED</strong> if any hard rule fails; <strong>YELLOW</strong>
+              if there are no hard failures but at least one warning; <strong>GREEN</strong> if
+              every check passes.
+            </p>
+            <div class="warning">
+              <p>
+                The traffic light is a decision aid. If the station manual forbids a combination
+                or states a different limit, the manual prevails.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. Examples -->
+        <section id="ejemplos">
+          <h2>
+            <span class="lang-es">7. Ejemplos prácticos</span>
+            <span class="lang-en">7. Worked examples</span>
+          </h2>
+          <div class="lang-es">
+            <p>
+              Los tres ejemplos usan el mismo panel de 450 W:
+              <code>Voc = 49.5 V</code>, <code>Vmp = 41.5 V</code>, <code>Isc = 11.4 A</code>,
+              <code>Imp = 10.85 A</code>, coeficientes <code>-0.30 / -0.40 / +0.05 / +0.05 %/°C</code>,
+              <code>Tmin = 5 °C</code>, <code>Tmax_amb = 35 °C</code>, <code>Ns = Np = 1</code>,
+              <code>η_sys = 0.85</code>.
+            </p>
+            <div class="example">
+              <h3><span class="status-pill">VERDE</span> Cargador solar compatible</h3>
+              <p>
+                Cargador solar: <code>Vpv máx = 60 V</code>, <code>Vpv mín = 11 V</code>,
+                <code>Vmppt máx = 50 V</code>, <code>Ipv máx = 20 A</code>,
+                <code>Ppv máx = 800 W</code>, política <code>No exceder Imp</code>,
+                <code>k_V = 1.10</code>.
+              </p>
+              <ul>
+                <li><code>Voc_frío = 49.5 · (1 + (-0.30/100) · (5 - 25)) = 52.47 V</code>.</li>
+                <li><code>T_cal = 35 + 25 = 60 °C</code>; <code>Vmp_cal = 35.69 V</code>; <code>Imp_cal = 11.04 A</code>.</li>
+                <li><code>M_V = 60 / 52.47 = 1.143 ≥ 1.10</code>; corriente y potencia dentro de límites.</li>
+                <li><code>P_ef ≈ 394.0 W</code>; <code>P_carga_est ≈ 334.9 W</code>; <code>U_P = 1</code>.</li>
+              </ul>
+            </div>
+            <div class="example">
+              <h3><span class="status-pill yellow">AMARILLO</span> Potencia recortada</h3>
+              <p>
+                Mismo panel y cargador solar, pero <code>Ppv máx = 400 W</code>. Todo lo demás es igual.
+              </p>
+              <ul>
+                <li><code>P_arr = 450 W</code> supera <code>Ppv máx</code>.</li>
+                <li><code>U_P = 400 / 450 = 0.889</code> (88.9 %); excedente recortado de 50 W.</li>
+                <li>La potencia de carga estimada sigue limitada por tensión y corriente: ≈ 334.9 W.</li>
+                <li>Resultado: <strong>AMARILLO</strong> por recorte de potencia, no es un fallo.</li>
+              </ul>
+            </div>
+            <div class="example">
+              <h3><span class="status-pill red">ROJO</span> Tensión excesiva en frío</h3>
+              <p>
+                Mismo panel, pero cargador solar con <code>Vpv máx = 45 V</code> y
+                <code>Vmppt máx = 40 V</code>.
+              </p>
+              <ul>
+                <li><code>Voc_frío = 52.47 V</code> supera <code>Vpv máx = 45 V</code>.</li>
+                <li>Resultado: <strong>ROJO</strong>. No conectar el panel a esa entrada.</li>
+                <li>
+                  Para reducir la tensión en frío, usa menos paneles en serie o un panel con menor
+                  <code>Voc</code>. Nunca resuelvas el exceso con resistencias en serie.
+                </li>
+              </ul>
+            </div>
+            <div class="note">
+              <p>
+                Puedes practicar con estos valores usando <strong>Restablecer ejemplo</strong> en
+                la herramienta y cambiando solo el campo indicado.
+              </p>
+            </div>
+          </div>
+          <div class="lang-en">
+            <p>
+              The three examples use the same 450 W panel:
+              <code>Voc = 49.5 V</code>, <code>Vmp = 41.5 V</code>, <code>Isc = 11.4 A</code>,
+              <code>Imp = 10.85 A</code>, coefficients <code>-0.30 / -0.40 / +0.05 / +0.05 %/°C</code>,
+              <code>Tmin = 5 °C</code>, <code>Tmax_amb = 35 °C</code>, <code>Ns = Np = 1</code>,
+              <code>η_sys = 0.85</code>.
+            </p>
+            <div class="example">
+              <h3><span class="status-pill">GREEN</span> Compatible station</h3>
+              <p>
+                Station: <code>Vpv max = 60 V</code>, <code>Vpv min = 11 V</code>,
+                <code>Vmppt max = 50 V</code>, <code>Ipv max = 20 A</code>,
+                <code>Ppv max = 800 W</code>, policy <code>Do not exceed Imp</code>,
+                <code>k_V = 1.10</code>.
+              </p>
+              <ul>
+                <li><code>Voc_cold = 49.5 · (1 + (-0.30/100) · (5 - 25)) = 52.47 V</code>.</li>
+                <li><code>T_hot = 35 + 25 = 60 °C</code>; <code>Vmp_hot = 35.69 V</code>; <code>Imp_hot = 11.04 A</code>.</li>
+                <li><code>M_V = 60 / 52.47 = 1.143 ≥ 1.10</code>; current and power within limits.</li>
+                <li><code>P_ef ≈ 394.0 W</code>; <code>P_charge_est ≈ 334.9 W</code>; <code>U_P = 1</code>.</li>
+              </ul>
+            </div>
+            <div class="example">
+              <h3><span class="status-pill yellow">YELLOW</span> Clipped power</h3>
+              <p>
+                Same panel and station, but <code>Ppv max = 400 W</code>. Everything else is unchanged.
+              </p>
+              <ul>
+                <li><code>P_arr = 450 W</code> exceeds <code>Ppv max</code>.</li>
+                <li><code>U_P = 400 / 450 = 0.889</code> (88.9 %); 50 W of excess power is clipped.</li>
+                <li>Estimated charge power is still limited by voltage and current: ≈ 334.9 W.</li>
+                <li>Result: <strong>YELLOW</strong> for power clipping; it is not a failure.</li>
+              </ul>
+            </div>
+            <div class="example">
+              <h3><span class="status-pill red">RED</span> Excessive cold voltage</h3>
+              <p>
+                Same panel, but a station with <code>Vpv max = 45 V</code> and
+                <code>Vmppt max = 40 V</code>.
+              </p>
+              <ul>
+                <li><code>Voc_cold = 52.47 V</code> exceeds <code>Vpv max = 45 V</code>.</li>
+                <li>Result: <strong>RED</strong>. Do not connect the panel to that input.</li>
+                <li>
+                  To reduce cold voltage, use fewer panels in series or a panel with lower
+                  <code>Voc</code>. Never try to fix excess voltage with series resistors.
+                </li>
+              </ul>
+            </div>
+            <div class="note">
+              <p>
+                You can practise with these values using <strong>Reset example</strong> in the
+                tool and changing only the indicated field.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. Import -->
+        <section id="importar">
+          <h2>
+            <span class="lang-es">8. Importar desde PLADEN</span>
+            <span class="lang-en">8. Import from PLADEN</span>
+          </h2>
+          <div class="lang-es">
+            <p>
+              El botón <strong>Importar panel y cantidad desde PLADEN</strong> lee la
+              configuración guardada en este navegador (IndexedDB o el respaldo en
+              <code>localStorage</code>).
+            </p>
+            <ul>
+              <li>Rellena <code>Pnom</code> con la potencia del panel configurado en PLADEN.</li>
+              <li>Rellena <code>Np</code> con la cantidad de paneles y <code>Ns = 1</code>.</li>
+              <li>
+                PLADEN no guarda cómo están conectados los paneles. Si están en serie o en una
+                combinación mixta, ajusta <code>Ns</code> y <code>Np</code> manualmente.
+              </li>
+              <li>
+                Si no hay configuración guardada o falta la potencia nominal, la herramienta lo
+                indica y puedes completar los datos a mano.
+              </li>
+            </ul>
+            <div class="note">
+              <p>
+                Importar solo cambia <code>Pnom</code>, <code>Ns</code> y <code>Np</code>. Los
+                datos eléctricos del panel (<code>Voc</code>, <code>Vmp</code>, <code>Isc</code>,
+                <code>Imp</code>) debes copiarlos de su etiqueta.
+              </p>
+            </div>
+          </div>
+          <div class="lang-en">
+            <p>
+              The <strong>Import panel and quantity from PLADEN</strong> button reads the
+              configuration saved in this browser (IndexedDB or the <code>localStorage</code>
+              backup).
+            </p>
+            <ul>
+              <li>It fills <code>Pnom</code> with the power of the panel configured in PLADEN.</li>
+              <li>It fills <code>Np</code> with the number of panels and sets <code>Ns = 1</code>.</li>
+              <li>
+                PLADEN does not store how panels are wired. If they are in series or in a mixed
+                arrangement, adjust <code>Ns</code> and <code>Np</code> manually.
+              </li>
+              <li>
+                If there is no saved configuration or nominal power is missing, the tool says
+                so and you can enter the data manually.
+              </li>
+            </ul>
+            <div class="note">
+              <p>
+                Importing only changes <code>Pnom</code>, <code>Ns</code> and <code>Np</code>.
+                Panel electrical data (<code>Voc</code>, <code>Vmp</code>, <code>Isc</code>,
+                <code>Imp</code>) must be copied from its label.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. Validation -->
+        <section id="errores">
+          <h2>
+            <span class="lang-es">9. Validación y errores frecuentes</span>
+            <span class="lang-en">9. Validation and common errors</span>
+          </h2>
+          <div class="lang-es">
+            <p>
+              Si un campo obligatorio está vacío o tiene un valor inválido, aparece un mensaje
+              debajo del campo y los resultados se ocultan.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Mensaje o situación</th>
+                  <th>Causa y solución</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>Campo obligatorio.</code></td>
+                  <td>Falta un dato requerido. Complétalo o, en campos opcionales, déjalo vacío.</td>
+                </tr>
+                <tr>
+                  <td><code>Debe ser mayor que 0.</code></td>
+                  <td>Tensiones, corrientes, potencia, <code>Ns</code>, <code>Np</code>, temperatura y coeficientes deben ser positivos.</td>
+                </tr>
+                <tr>
+                  <td><code>Vmp no puede ser mayor que Voc.</code></td>
+                  <td>Revisa la etiqueta: normalmente <code>Vmp &lt; Voc</code> e <code>Imp &lt; Isc</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>No puede ser mayor que Vpv máx.</code></td>
+                  <td>Revisa <code>Vpv mín</code>, <code>Vmppt máx</code> y <code>Vpv máx</code>: deben ser coherentes entre sí.</td>
+                </tr>
+                <tr>
+                  <td><code>Indica la temperatura ambiente máxima o la temperatura máxima de célula.</code></td>
+                  <td>Debes indicar <code>Tmax_amb</code> o <code>Tmax_cel</code>.</td>
+                </tr>
+                <tr>
+                  <td>El resultado queda ROJO por corriente</td>
+                  <td>
+                    <code>Imp</code> o <code>Isc</code> en caliente supera <code>Ipv máx</code>.
+                    Si el manual permite que el MPPT limite la corriente, cambia la política a
+                    <code>MPPT limita la corriente</code>; si no, reduce paneles en paralelo.
+                  </td>
+                </tr>
+                <tr>
+                  <td>El resultado queda AMARILLO por margen de tensión</td>
+                  <td>
+                    <code>Voc</code> en frío está cerca de <code>Vpv máx</code>. Deja más margen
+                    o usa <code>k_V = 1.15</code> si el fabricante lo recomienda.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="lang-en">
+            <p>
+              If a required field is empty or invalid, a message appears below the field and the
+              results are hidden.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Message or situation</th>
+                  <th>Cause and solution</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>Campo obligatorio.</code> (Required field.)</td>
+                  <td>A required value is missing. Fill it in, or leave optional fields empty.</td>
+                </tr>
+                <tr>
+                  <td><code>Debe ser mayor que 0.</code> (Must be greater than 0.)</td>
+                  <td>Voltages, currents, power, <code>Ns</code>, <code>Np</code>, temperature and coefficients must be positive.</td>
+                </tr>
+                <tr>
+                  <td><code>Vmp no puede ser mayor que Voc.</code> (Vmp cannot exceed Voc.)</td>
+                  <td>Check the label: normally <code>Vmp &lt; Voc</code> and <code>Imp &lt; Isc</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>No puede ser mayor que Vpv máx.</code> (Cannot exceed Vpv max.)</td>
+                  <td>Check <code>Vpv min</code>, <code>Vmppt max</code> and <code>Vpv max</code>: they must be consistent.</td>
+                </tr>
+                <tr>
+                  <td><code>Indica la temperatura ambiente máxima o la temperatura máxima de célula.</code> (Enter maximum ambient or cell temperature.)</td>
+                  <td>You must enter <code>Tmax_amb</code> or <code>Tmax_cell</code>.</td>
+                </tr>
+                <tr>
+                  <td>Result is RED for current</td>
+                  <td>
+                    Hot <code>Imp</code> or <code>Isc</code> exceeds <code>Ipv max</code>. If the
+                    manual allows the MPPT to limit current, change the policy to
+                    <code>MPPT limits current</code>; otherwise reduce parallel panels.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Result is YELLOW for voltage margin</td>
+                  <td>
+                    Cold <code>Voc</code> is close to <code>Vpv max</code>. Allow more margin or
+                    use <code>k_V = 1.15</code> if the manufacturer recommends it.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 10. Persistence and privacy -->
+        <section id="privacidad">
+          <h2>
+            <span class="lang-es">10. Persistencia y privacidad</span>
+            <span class="lang-en">10. Persistence and privacy</span>
+          </h2>
+          <div class="lang-es">
+            <p>
+              La última entrada se guarda en <code>localStorage</code> de este navegador y se
+              restaura al volver a abrir la herramienta. El botón <strong>Restablecer
+              ejemplo</strong> recupera los valores de ejemplo.
+            </p>
+            <p>
+              La herramienta no envía datos a ningún servidor, no usa cookies de terceros ni
+              requiere conexión. La importación desde PLADEN solo lee datos locales del mismo
+              navegador.
+            </p>
+          </div>
+          <div class="lang-en">
+            <p>
+              The last input is saved in this browser's <code>localStorage</code> and restored
+              when you reopen the tool. The <strong>Reset example</strong> button restores the
+              example values.
+            </p>
+            <p>
+              The tool does not send data to any server, does not use third-party cookies and
+              does not require a connection. Importing from PLADEN only reads local data in the
+              same browser.
+            </p>
+          </div>
+        </section>
+
+        <!-- 11. Limitations and safety -->
+        <section id="limites">
+          <h2>
+            <span class="lang-es">11. Limitaciones y seguridad</span>
+            <span class="lang-en">11. Limitations and safety</span>
+          </h2>
+          <div class="lang-es">
+            <div class="warning">
+              <p>
+                Esta herramienta ofrece una estimación orientativa. <strong>Prevalece siempre el
+                manual del fabricante</strong> del cargador solar portátil y del panel solar. Si hay
+                dudas sobre tensión máxima, corriente, polaridad o conexión, consulta el manual o
+                a un técnico.
+              </p>
+            </div>
+            <ul>
+              <li>No modela sombreado parcial, suciedad, cables, fusibles ni protecciones externas.</li>
+              <li>No sustituye el cálculo de una instalación fotovoltaica fija ni la protección contra sobretensiones.</li>
+              <li>La potencia de carga es una estimación; la potencia real depende de irradiancia, temperatura, batería y algoritmo del fabricante.</li>
+              <li>Verifica siempre la polaridad y la tensión con un multímetro antes de conectar paneles.</li>
+              <li>No excedas nunca <code>Vpv máx</code> ni los límites de corriente indicados por el fabricante como duros.</li>
+            </ul>
+          </div>
+          <div class="lang-en">
+            <div class="warning">
+              <p>
+                This tool provides a guidance estimate. <strong>The manufacturer manual always
+                prevails</strong> for the portable station and the solar panel. If unsure about
+                maximum voltage, current, polarity or wiring, check the manual or consult a
+                technician.
+              </p>
+            </div>
+            <ul>
+              <li>It does not model partial shading, soiling, cables, fuses or external protection.</li>
+              <li>It does not replace the design of a fixed photovoltaic installation or surge protection.</li>
+              <li>Charge power is an estimate; actual power depends on irradiance, temperature, battery and the manufacturer algorithm.</li>
+              <li>Always check polarity and voltage with a multimeter before connecting panels.</li>
+              <li>Never exceed <code>Vpv max</code> or current limits that the manufacturer states as hard limits.</li>
+            </ul>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="footer">
+      <span class="lang-es">
+        PLADEN — Planificador diario de energía solar. Manual de la herramienta de
+        compatibilidad disponible sin conexión.
+        <a href="manual.html">Manual principal</a> ·
+        <a href="../tools/compatibilidad.html">Abrir herramienta</a> ·
+        <a href="../index.html">Volver a la aplicación</a>.
+      </span>
+      <span class="lang-en">
+        PLADEN — Daily solar energy planner. Compatibility tool manual available offline.
+        <a href="manual.html">Main manual</a> ·
+        <a href="../tools/compatibilidad.html">Open tool</a> ·
+        <a href="../index.html">Back to the application</a>.
+      </span>
+    </footer>
+
+    <script>
+      function setLang(lang) {
+        const normalized = lang === 'en' ? 'en' : 'es';
+        document.body.setAttribute('data-lang', normalized);
+        document.documentElement.setAttribute('lang', normalized);
+        document.title = normalized === 'en'
+          ? 'PLADEN - Compatibility tool manual'
+          : 'PLADEN - Manual de la herramienta de compatibilidad';
+        document.getElementById('btnEs').classList.toggle('active', normalized === 'es');
+        document.getElementById('btnEn').classList.toggle('active', normalized === 'en');
+        try {
+          localStorage.setItem('pladen_manual_lang', normalized);
+        } catch (error) {
+          // Ignorar si localStorage no está disponible
+        }
+      }
+
+      try {
+        const saved = localStorage.getItem('pladen_manual_lang');
+        if (saved === 'en' || saved === 'es') {
+          setLang(saved);
+        } else if (!navigator.language || !navigator.language.toLowerCase().startsWith('es')) {
+          setLang('en');
+        }
+      } catch (error) {
+        // Usar español por defecto
+      }
+    </script>
+  </body>
+</html>

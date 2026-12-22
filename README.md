@@ -15,7 +15,9 @@ La aplicación está publicada en GitHub Pages:
 
 📖 **Manual de usuario (ES/EN):** [docs/manual.html](docs/manual.html) · [versión publicada](https://arguss-learn.github.io/pladen/docs/manual.html)
 
-🔌 **Herramienta de compatibilidad panel–estación portátil:** [tools/compatibilidad.html](tools/compatibilidad.html) · [versión publicada](https://arguss-learn.github.io/pladen/tools/compatibilidad.html)
+🔌 **Herramienta de compatibilidad panel–cargador solar:** [tools/compatibilidad.html](tools/compatibilidad.html) · [versión publicada](https://arguss-learn.github.io/pladen/tools/compatibilidad.html)
+
+📘 **Manual de la herramienta de compatibilidad (ES/EN):** [docs/manual-compatibilidad.html](docs/manual-compatibilidad.html) · [versión publicada](https://arguss-learn.github.io/pladen/docs/manual-compatibilidad.html)
 
 Cómo usarla:
 
@@ -33,7 +35,8 @@ Si haces cambios en el repositorio, el workflow de GitHub Actions (`.github/work
 - Configuración de paneles: potencia (W), cantidad, inclinación, orientación con brújula y factor de rendimiento
 - Manual de usuario bilingüe (ES/EN) con ejemplos y capturas
 - Menú lateral con Acerca de PLADEN y acceso a herramientas
-- Herramienta de compatibilidad panel–estación portátil (Voc en frío, ventana MPPT, corriente y potencia, semáforo)
+- Herramienta de compatibilidad panel–cargador solar (Voc en frío, ventana MPPT, corriente y potencia, semáforo)
+- Manual independiente de la herramienta de compatibilidad (ES/EN)
 - Gráficos interactivos: producción fotovoltaica (kWh) e irradiancia solar horizontal (W/m²)
 - Métricas de energía solar recibida y estimada según la configuración FV
 - Guardado automático de la configuración (IndexedDB + localStorage)
@@ -90,6 +93,8 @@ The application is published on GitHub Pages:
 
 🔌 **Panel–portable station compatibility tool:** [tools/compatibilidad.html](tools/compatibilidad.html) · [published version](https://arguss-learn.github.io/pladen/tools/compatibilidad.html)
 
+📘 **Compatibility tool manual (ES/EN):** [docs/manual-compatibilidad.html](docs/manual-compatibilidad.html) · [published version](https://arguss-learn.github.io/pladen/docs/manual-compatibilidad.html)
+
 How to use it:
 
 1. Open the link in a modern browser (Chrome, Edge, Firefox or Safari).
@@ -107,6 +112,7 @@ Changes pushed to the repository are automatically deployed to that URL by the G
 - Bilingual user manual (ES/EN) with examples and screenshots
 - Side menu with About PLADEN and tool access
 - Panel–portable station compatibility tool (cold Voc, MPPT window, current and power, traffic light)
+- Standalone compatibility tool manual (ES/EN)
 - Interactive charts: PV production (kWh) and horizontal solar irradiance (W/m²)
 - Received and estimated solar energy metrics based on the PV configuration
 - Automatic configuration saving (IndexedDB + localStorage)
