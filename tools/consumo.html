@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Presupuesto de consumo diario - PLADEN</title>
+    <meta
+      name="description"
+      content="Calculadora para estimar el consumo diario de energía, la batería y los paneles solares necesarios para tus equipos."
+    />
+    <meta name="theme-color" content="#1a73e8" />
+    <link rel="icon" type="image/png" href="../assets/icons/icon-192x192.png" />
+    <link rel="manifest" href="../manifest.json" />
+    <link rel="stylesheet" href="../css/consumo.css" />
+  </head>
+  <body>
+    <div class="consumo-app">
+      <header class="consumo-header">
+        <div class="consumo-header-text">
+          <h1>Presupuesto de consumo diario</h1>
+          <p>
+            Estima cuánta energía consumen tus equipos al día y qué batería y
+            paneles solares necesitas para cubrirlos.
+          </p>
+        </div>
+        <a class="btn-back" href="../index.html">← Volver a PLADEN</a>
+      </header>
+
+      <main class="consumo-layout">
+        <form id="consumoForm" class="consumo-form" novalidate>
+          <!-- Equipos -->
+          <section class="card" aria-labelledby="equipmentTitle">
+            <h2 id="equipmentTitle">1. Equipos</h2>
+            <p class="hint">
+              Añade cada equipo con su potencia, cantidad y horas de uso diarias.
+              Para equipos con compresor o motor, usa horas equivalentes de
+              funcionamiento (por ejemplo, nevera ≈ 8 h/día).
+            </p>
+
+            <div class="preset-row">
+              <div class="preset-select">
+                <label for="presetSelect">Preset de equipo</label>
+                <select id="presetSelect">
+                  <option value="nevera">Nevera (60 W, 8 h/día)</option>
+                  <option value="bombilla">Bombilla LED (9 W, 5 h/día)</option>
+                  <option value="portatil">Portátil (65 W, 4 h/día)</option>
+                  <option value="movil">Móvil (10 W, 2 h/día)</option>
+                  <option value="router">Router (10 W, 24 h/día)</option>
+                  <option value="ventilador">Ventilador (45 W, 6 h/día)</option>
+                  <option value="tv">TV (80 W, 4 h/día)</option>
+                  <option value="cpap">CPAP (40 W, 8 h/día)</option>
+                  <option value="taladro">Taladro (700 W, 0.25 h/día)</option>
+                </select>
+              </div>
+              <button type="button" id="addPreset" class="btn-secondary">
+                Agregar preset
+              </button>
+            </div>
+
+            <div id="appliancesList" class="appliances-list"></div>
+            <p id="appliancesError" class="field-error" role="alert"></p>
+            <button type="button" id="addAppliance" class="btn-secondary">
+              + Agregar equipo
+            </button>
+          </section>
+
+          <!-- Parámetros -->
+          <section class="card" aria-labelledby="paramsTitle">
+            <h2 id="paramsTitle">2. Parámetros del sistema</h2>
+            <p class="hint">
+              Ajusta la autonomía deseada, la batería y las horas de sol pico de
+              tu zona. η_sys incluye pérdidas de cables, regulador, temperatura
+              y suciedad.
+            </p>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="param-daysAutonomy"
+                  >Días de autonomía *</label
+                >
+                <input
+                  id="param-daysAutonomy"
+                  name="daysAutonomy"
+                  type="number"
+                  step="0.5"
+                  min="0.1"
+                  max="365"
+                  required
+                />
+                <p class="field-error" data-error-for="daysAutonomy"></p>
+              </div>
+              <div class="field">
+                <label for="param-dod">Profundidad de descarga DoD *</label>
+                <input
+                  id="param-dod"
+                  name="dod"
+                  type="number"
+                  step="0.01"
+                  min="0.1"
+                  max="1"
+                  required
+                />
+                <p class="field-error" data-error-for="dod"></p>
+              </div>
+              <div class="field">
+                <label for="param-batteryVoltage"
+                  >Tensión nominal del banco (V) *</label
+                >
+                <input
+                  id="param-batteryVoltage"
+                  name="batteryVoltage"
+                  type="number"
+                  step="0.1"
+                  min="1"
+                  max="1000"
+                  required
+                />
+                <p class="field-error" data-error-for="batteryVoltage"></p>
+              </div>
+              <div class="field">
+                <label for="param-etaSys">Rendimiento del sistema η_sys *</label>
+                <input
+                  id="param-etaSys"
+                  name="etaSys"
+                  type="number"
+                  step="0.01"
+                  min="0.1"
+                  max="1"
+                  required
+                />
+                <p class="field-error" data-error-for="etaSys"></p>
+              </div>
+              <div class="field">
+                <label for="param-psh">Horas sol pico (PSH, h/día) *</label>
+                <input
+                  id="param-psh"
+                  name="psh"
+                  type="number"
+                  step="0.1"
+                  min="0.1"
+                  max="24"
+                  required
+                />
+                <p class="field-error" data-error-for="psh"></p>
+              </div>
+              <div class="field">
+                <label for="param-panelW">Potencia del panel (W) *</label>
+                <input
+                  id="param-panelW"
+                  name="panelW"
+                  type="number"
+                  step="1"
+                  min="1"
+                  max="50000"
+                  required
+                />
+                <p class="field-error" data-error-for="panelW"></p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Configuración actual -->
+          <section class="card" aria-labelledby="currentTitle">
+            <h2 id="currentTitle">3. Configuración actual (opcional)</h2>
+            <p class="hint">
+              Indica tu batería y potencia FV actuales para comparar. Si los
+              dejas vacíos, la herramienta muestra solo el dimensionamiento
+              recomendado.
+            </p>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="param-currentBatteryKWh"
+                  >Batería actual (kWh)
+                  <span class="optional">opcional</span></label
+                >
+                <input
+                  id="param-currentBatteryKWh"
+                  name="currentBatteryKWh"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="1000"
+                />
+                <p class="field-error" data-error-for="currentBatteryKWh"></p>
+              </div>
+              <div class="field">
+                <label for="param-currentPvW"
+                  >Potencia FV actual (W)
+                  <span class="optional">opcional</span></label
+                >
+                <input
+                  id="param-currentPvW"
+                  name="currentPvW"
+                  type="number"
+                  step="1"
+                  min="0"
+                  max="1000000"
+                />
+                <p class="field-error" data-error-for="currentPvW"></p>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" id="importPladen" class="btn-secondary">
+                Importar desde PLADEN
+              </button>
+              <button type="button" id="resetForm" class="btn-secondary">
+                Restablecer ejemplo
+              </button>
+            </div>
+            <p id="importHint" class="hint" role="status"></p>
+          </section>
+
+          <p id="formError" class="form-error" role="alert"></p>
+        </form>
+
+        <!-- Resultados -->
+        <section
+          id="resultPanel"
+          class="result-panel"
+          aria-live="polite"
+          hidden
+        >
+          <div id="statusCard" class="status-card">
+            <div class="status-badge" id="statusBadge">ESTIMACIÓN</div>
+            <div class="status-text">
+              <h2 id="statusTitle">Dimensionamiento estimado</h2>
+              <p id="statusSummary"></p>
+            </div>
+          </div>
+
+          <div class="result-grid">
+            <div class="metric-card">
+              <span class="metric-label">Consumo diario</span>
+              <strong id="metricDaily">--</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Consumo mensual (30,4 días)</span>
+              <strong id="metricMonthly">--</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Batería nominal recomendada</span>
+              <strong id="metricBattery">--</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Capacidad del banco</span>
+              <strong id="metricAh">--</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Potencia FV requerida</span>
+              <strong id="metricPv">--</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Paneles necesarios</span>
+              <strong id="metricPanels">--</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Potencia pico conservadora</span>
+              <strong id="metricPeak">--</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Pico de arranque estimado</span>
+              <strong id="metricSurge">--</strong>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Consumo por equipo</h2>
+            <div class="table-wrap">
+              <table class="checks-table">
+                <thead>
+                  <tr>
+                    <th>Equipo</th>
+                    <th>Cant.</th>
+                    <th>W unidad</th>
+                    <th>h/día</th>
+                    <th>Factor</th>
+                    <th>kWh/día</th>
+                    <th>% total</th>
+                  </tr>
+                </thead>
+                <tbody id="appliancesBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Valores calculados</h2>
+            <dl id="valuesList" class="values-list"></dl>
+          </div>
+
+          <div class="card">
+            <h2>Notas y avisos</h2>
+            <ul id="notesList" class="notes-list"></ul>
+          </div>
+
+          <div class="warning-box" role="note">
+            <strong>Aviso:</strong> esta herramienta ofrece una estimación
+            orientativa. El consumo real depende de hábitos, clima y eficiencia
+            de los equipos. Verifica batería, inversor, regulador y cableado con
+            sus manuales o un técnico especializado.
+          </div>
+        </section>
+      </main>
+
+      <footer class="consumo-footer">
+        <p>
+          PLADEN · Presupuesto de consumo diario ·
+          <a href="../docs/manual.html">Manual</a> ·
+          <a href="../index.html">Inicio</a>
+        </p>
+      </footer>
+    </div>
+
+    <script src="../js/panels.js"></script>
+    <script src="../js/consumo-calc.js"></script>
+    <script src="../js/consumo.js"></script>
+  </body>
+</html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pladen-v36';
+const CACHE_NAME = 'pladen-v37';
 const API_CACHE_NAME = 'pladen-api-v1';
 const STATIC_CACHE_URLS = [
   './',
@@ -6,6 +6,7 @@ const STATIC_CACHE_URLS = [
   './manifest.json',
   './css/styles.css',
   './css/compat.css',
+  './css/consumo.css',
   './js/logger.js',
   './js/logger-ui.js',
   './js/app.js',
@@ -17,7 +18,10 @@ const STATIC_CACHE_URLS = [
   './js/utils.js',
   './js/compat-calc.js',
   './js/compat.js',
+  './js/consumo-calc.js',
+  './js/consumo.js',
   './tools/compatibilidad.html',
+  './tools/consumo.html',
   './assets/icons/icon-192x192.png',
   './assets/background/solar-panels.jpg',
   './docs/manual.html',

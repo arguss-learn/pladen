@@ -8,6 +8,7 @@
       name="description"
       content="Manual de usuario bilingüe de PLADEN, planificador diario de energía solar."
     />
+    <link rel="icon" type="image/png" href="../assets/icons/icon-192x192.png" />
     <style>
       :root {
         --primary: #1a73e8;
@@ -414,6 +415,7 @@
             <li><a href="#problemas">Solución de problemas</a></li>
             <li><a href="#glosario">Glosario</a></li>
             <li><a href="#compatibilidad">Compatibilidad con cargadores solares</a></li>
+            <li><a href="#consumo">Presupuesto de consumo diario</a></li>
             <li><a href="manual-compatibilidad.html">Manual de la herramienta de compatibilidad</a></li>
           </ol>
         </div>
@@ -433,6 +435,7 @@
             <li><a href="#problemas">Troubleshooting</a></li>
             <li><a href="#glosario">Glossary</a></li>
             <li><a href="#compatibilidad">Portable station compatibility</a></li>
+            <li><a href="#consumo">Daily energy consumption budget</a></li>
             <li><a href="manual-compatibilidad.html">Compatibility tool manual</a></li>
           </ol>
         </div>
@@ -1533,6 +1536,75 @@
                 See the
                 <a href="manual-compatibilidad.html">compatibility tool manual</a>
                 for formulas, traffic-light criteria, worked examples and troubleshooting.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 14. Daily energy consumption budget -->
+        <section id="consumo">
+          <h2>
+            <span class="lang-es">14. Presupuesto de consumo diario</span>
+            <span class="lang-en">14. Daily energy consumption budget</span>
+          </h2>
+          <div class="lang-es">
+            <p>
+              Abre <a href="../tools/consumo.html">Presupuesto de consumo diario</a> desde el menú
+              <strong>Herramientas</strong>. La herramienta suma el consumo de tus equipos y estima
+              la batería y los paneles solares necesarios.
+            </p>
+            <ul>
+              <li>Agrega equipos con potencia (W), cantidad, horas de uso al día y factor de arranque. Usa horas equivalentes para neveras o motores.</li>
+              <li>Ajusta días de autonomía, profundidad de descarga (DoD), tensión del banco, rendimiento <code>η_sys</code>, horas sol pico (PSH) y potencia del panel.</li>
+              <li>Opcional: indica tu batería actual (kWh) y potencia FV actual (W), o pulsa <strong>Importar desde PLADEN</strong> para leer la configuración guardada en este navegador.</li>
+            </ul>
+            <p>
+              Fórmulas principales: <code>E_día = Σ W · cantidad · horas / 1000</code>;
+              <code>E_bat_nom = E_día · días / DoD</code>;
+              <code>P_FV = E_día / (PSH · η_sys) · 1000</code>. La potencia pico suma todos los
+              equipos encendidos a la vez y el pico de arranque añade el mayor factor de arranque.
+            </p>
+            <p>
+              El resultado muestra consumo diario y mensual, tabla por equipo, batería recomendada
+              (kWh y Ah), paneles necesarios, picos y notas. Si comparas con tu configuración actual,
+              el semáforo es <strong>VERDE</strong> con margen suficiente, <strong>AMARILLO</strong>
+              con menos del 20 % de margen y <strong>ROJO</strong> si falta batería o FV.
+            </p>
+            <div class="warning">
+              <p>
+                Es una estimación orientativa. El consumo real depende de hábitos, clima y estado de
+                los equipos. Verifica batería, inversor y regulador con sus manuales o un técnico.
+              </p>
+            </div>
+          </div>
+          <div class="lang-en">
+            <p>
+              Open <a href="../tools/consumo.html">Daily energy consumption budget</a> from the
+              <strong>Tools</strong> menu. The tool adds up your appliance consumption and estimates
+              the required battery and solar panels.
+            </p>
+            <ul>
+              <li>Add appliances with power (W), quantity, hours per day and startup factor. Use equivalent hours for fridges or motors.</li>
+              <li>Adjust autonomy days, depth of discharge (DoD), bank voltage, <code>η_sys</code> efficiency, peak sun hours (PSH) and panel power.</li>
+              <li>Optional: enter your current battery (kWh) and PV power (W), or press <strong>Import from PLADEN</strong> to read the configuration saved in this browser.</li>
+            </ul>
+            <p>
+              Main formulas: <code>E_day = Σ W · quantity · hours / 1000</code>;
+              <code>E_bat_nom = E_day · days / DoD</code>;
+              <code>P_PV = E_day / (PSH · η_sys) · 1000</code>. Peak power adds every appliance
+              running at once, and startup peak adds the largest startup factor.
+            </p>
+            <p>
+              Results show daily and monthly consumption, a per-appliance table, recommended battery
+              (kWh and Ah), panels needed, peaks and notes. When compared with your current setup,
+              <strong>GREEN</strong> means enough margin, <strong>YELLOW</strong> means less than
+              20 % margin and <strong>RED</strong> means battery or PV is insufficient.
+            </p>
+            <div class="warning">
+              <p>
+                This is a guidance estimate. Real consumption depends on habits, weather and
+                appliance condition. Verify battery, inverter and charge controller with their
+                manuals or a technician.
               </p>
             </div>
           </div>
